@@ -4,8 +4,8 @@ import { SITE } from "../layout.mjs";
 /* Primary query: "why does chatgpt give different answers to the same question"
  * (Google autocomplete, 2026-10-29, with seven sibling phrasings), plus whether
  * AI recommendations can be trusted and why AI referrals dip. Every study
- * figure below is from the DrBicuspid article (2026-10-28), read in full; keep
- * it that way. FAQ answers are shared constants so the schema text matches the
+ * figure in the evidence table is from the DrBicuspid article (2026-10-28), read
+ * in full; keep it that way. The 2026-12-06 table is Fowned's own one-run test. FAQ answers are shared constants so the schema text matches the
  * visible text exactly. Funnel job: informational spoke -> /audit/. */
 const Q_WHY = "Why does ChatGPT give different answers to the same question?";
 const A_WHY = "An assistant writes each answer fresh. It chooses its words with some randomness built in, and when web search is on it reads whatever pages its search returns at that moment. Change the wording, the assistant or the location and the list changes again. Two askings of the same question are two separate samples, not two looks at one fixed ranking.";
@@ -13,6 +13,8 @@ const Q_RANDOM = "Are AI recommendations for local businesses random?";
 const A_RANDOM = "Not entirely. An assistant can only name a business it can find and read, and the study below shows the best rated are not always the ones named. A site the assistant can fetch, pages that say plainly what the business does and where, and outside listings that agree are the parts of being named that a business controls.";
 const Q_DIP = "Why did my AI referrals go down this month?";
 const A_DIP = "Check four things before concluding anything. Answers vary, so one month can be noise; compare several. AI apps often send visitors with no referrer, so they read as direct visits. The analytics tag on your site may report to a different account than the one you are reading, which can happen when more than one agency has worked on the site. And many categories are seasonal. Only a trend across months, measured the same way each time, says the recommendations themselves changed.";
+const Q_SAME = "Does ChatGPT give everyone the same answer?";
+const A_SAME = "No. Two people asking the same question can get different answers, and so can one person asking twice. Each answer is written fresh, the pages it reads change, and the wording and the place change who is named. Different assistants can name different businesses, as the 6 December 2026 test below shows.";
 const STUDY = "https://www.drbicuspid.com/dental-practice/patient-communication/marketing/article/15838262/asking-ai-to-recommend-dentists-isnt-going-well";
 
 export default {
@@ -34,6 +36,7 @@ export default {
       "@type": "FAQPage",
       mainEntity: [
         { "@type": "Question", name: Q_WHY, acceptedAnswer: { "@type": "Answer", text: A_WHY } },
+        { "@type": "Question", name: Q_SAME, acceptedAnswer: { "@type": "Answer", text: A_SAME } },
         { "@type": "Question", name: Q_RANDOM, acceptedAnswer: { "@type": "Answer", text: A_RANDOM } },
         { "@type": "Question", name: Q_DIP, acceptedAnswer: { "@type": "Answer", text: A_DIP } },
       ],
@@ -51,6 +54,7 @@ export default {
     <div class="container narrow">
 ${head({ label: "Short answer", h: "Each answer is a new sample." })}
 ${answer(Q_WHY, A_WHY)}
+${answer(Q_SAME, A_SAME)}
     </div>
   </section>
 
@@ -92,6 +96,22 @@ ${table(
   ]
 )}
       <p>Two cautions. The study comes from a dental directory, and it asked the broadest question possible. The article reports a repeat question only for the 10 largest cities. The Baltimore rows are the ones for a business owner to note: one of Gemini's five picks had 3.1 stars on 24 reviews, in a city where 49 practices have 4.8 stars or higher on more than 100 reviews. A strong rating on its own did not decide who was named.</p>
+    </div>
+  </section>
+
+  <section>
+    <div class="container narrow">
+${head({ label: "Our own test", h: "Same question, two assistants." })}
+      <p>On 6 December 2026 we asked ChatGPT and Gemini the same question, with web search on and the country set to the United States, using a prompt-testing tool. The question was: Who are the best family dentists in Richmond, Virginia? The tool reported the models as gpt-5.6-luna and gemini-3.8-flash.</p>
+${table(
+  ["What we counted", "ChatGPT", "Gemini"],
+  [
+    ["Family practices named", "6, plus 1 children's practice", "6"],
+    ["Named by both assistants", "1", "1"],
+    ["Pages cited", "3, none a practice's own site", "12 links across 9 sites, 6 of them practice-owned"],
+  ]
+)}
+      <p>Only one practice appeared in both answers. This is one question in one city, asked once of each assistant, so it shows that these two answers differed on that day. It does not show how often either one repeats itself, and it is not a measure of any business's share of answers. For that you need the repeated, counted method in the steps below.</p>
     </div>
   </section>
 
