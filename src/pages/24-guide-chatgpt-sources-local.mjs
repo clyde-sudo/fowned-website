@@ -80,7 +80,7 @@ ${table(
       <ul class="check-list">
         <li><strong>Collection.</strong> The same frozen questions are asked across several towns and trades, each answer is saved in full, and nothing is scored until the set is complete.</li>
         <li><strong>Reporting.</strong> Every share is published with its count and denominator, for example 12 of 40 answers, never as a bare percentage.</li>
-        <li><strong>Current state: insufficient data.</strong> Fowned has published one small run so far, one question asked once of each of two assistants on 6 December 2026, described above. That is too few for a share. Until a complete set exists, this page states no share, ranking or frequency for any source class.</li>
+        <li><strong>Current state: insufficient data.</strong> Fowned has published one small run so far, one question asked once of each of two assistants on 6 December 2026, described above. That is too few for a share. Until a complete set exists, this page states no share, ranking or frequency beyond that single run.</li>
       </ul>
     </div>
   </section>
