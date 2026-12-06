@@ -49,6 +49,19 @@ ${answer(
     </div>
   </section>
 
+  <section id="get-cited">
+    <div class="container narrow">
+${head({ label: "Getting cited", h: "How does a local business get cited by ChatGPT?" })}
+${answer(
+  "Short answer",
+  "There is no way to submit a business to be cited. An assistant can only cite a page it can fetch and read. So let the crawlers in, state your facts as page text, and keep every listing consistent. The first two are documented. Whether consistency helps is reported by practitioners, not proven."
+)}
+      <p>On 6 December 2026 we put one question to ChatGPT and Gemini through a prompt-testing tool, with web search on: who are the best family dentists in Richmond, Virginia? Answers from a tool can differ from what a person sees in the ChatGPT app. ChatGPT cited 3 pages, and none was a practice's own site. Gemini cited 12 links across 9 sites. Six of the 9 were practice-owned sites, and three were Zocdoc, OpenCare and Delta Dental. This is one question asked once of each assistant. It shows which kinds of pages were cited that day, and nothing about how often.</p>
+      <p>The same day we ran Fowned's own crawler check against fowned.live. It fetches the site with the user agent of each of 18 crawlers, including OAI-SearchBot, ChatGPT-User, GPTBot, Claude-SearchBot, PerplexityBot and Googlebot. All 18 got a 200 response and the answer robots.txt gives them. The check runs from our machine, not from the crawlers' own addresses, so a pass shows the site did not refuse those user agents in that check, not that every crawler reaches it. The free audit runs this kind of check on your site.</p>
+      <p>The two levers behind this are set out in <a class="inline-link" href="/answers/how-to-get-chatgpt-to-recommend-my-business/">how to get ChatGPT to recommend my business</a>. The source classes below show where to start.</p>
+    </div>
+  </section>
+
   <section id="source-map">
     <div class="container narrow">
 ${head({ label: "Source map", h: "How we are measuring this, and what we have so far." })}
@@ -67,7 +80,7 @@ ${table(
       <ul class="check-list">
         <li><strong>Collection.</strong> The same frozen questions are asked across several towns and trades, each answer is saved in full, and nothing is scored until the set is complete.</li>
         <li><strong>Reporting.</strong> Every share is published with its count and denominator, for example 12 of 40 answers, never as a bare percentage.</li>
-        <li><strong>Current state: insufficient data.</strong> Fowned has published zero recorded answers so far. Until a complete set exists, this page states no share, ranking or frequency for any source class.</li>
+        <li><strong>Current state: insufficient data.</strong> Fowned has published one small run so far, one question asked once of each of two assistants on 6 December 2026, described above. That is too few for a share. Until a complete set exists, this page states no share, ranking or frequency for any source class.</li>
       </ul>
     </div>
   </section>
