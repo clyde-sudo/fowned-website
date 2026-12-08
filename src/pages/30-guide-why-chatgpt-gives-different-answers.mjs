@@ -14,7 +14,7 @@ const A_RANDOM = "Not entirely. An assistant can only name a business it can fin
 const Q_DIP = "Why did my AI referrals go down this month?";
 const A_DIP = "Check four things before concluding anything. Answers vary, so one month can be noise; compare several. AI apps often send visitors with no referrer, so they read as direct visits. The analytics tag on your site may report to a different account than the one you are reading, which can happen when more than one agency has worked on the site. And many categories are seasonal. Only a trend across months, measured the same way each time, says the recommendations themselves changed.";
 const Q_SAME = "Does ChatGPT give everyone the same answer?";
-const A_SAME = "No. Two people asking the same question can get different answers, and so can one person asking twice. Each answer is written fresh, the pages it reads change, and the wording and the place change who is named. Different assistants can name different businesses, as the 6 December 2026 test below shows.";
+const A_SAME = "No. Two people asking the same question can get different answers, and so can one person asking twice. Each answer is written fresh, the pages it reads change, and the wording, the place and, in ChatGPT, saved memories can change who is named. Different assistants can name different businesses too: in one test on 6 December 2026, ChatGPT and Gemini named only one practice in common.";
 const STUDY = "https://www.drbicuspid.com/dental-practice/patient-communication/marketing/article/15838262/asking-ai-to-recommend-dentists-isnt-going-well";
 
 export default {
@@ -46,7 +46,7 @@ export default {
     <div class="container narrow">
       <span class="label">Guide</span>
       <h1>Why ChatGPT gives a different answer every time you ask.</h1>
-      <p class="hero-sub">If you asked an assistant to recommend a business like yours, asked again, and got a different list, nothing broke. This page explains why it happens, what one large study found, and how to measure a business's AI visibility when no single answer can be trusted on its own.</p>
+      <p class="hero-sub">If you asked an assistant to recommend a business like yours, asked again, and got a different list, nothing broke. This page explains why it happens, what one large study and one small test of our own found, and how to measure a business's AI visibility when no single answer can be trusted on its own.</p>
     </div>
   </section>
 
@@ -102,7 +102,7 @@ ${table(
   <section>
     <div class="container narrow">
 ${head({ label: "Our own test", h: "Same question, two assistants." })}
-      <p>On 6 December 2026 we asked ChatGPT and Gemini the same question, with web search on and the country set to the United States, using a prompt-testing tool. The question was: Who are the best family dentists in Richmond, Virginia? The tool reported the models as gpt-5.6-luna and gemini-3.8-flash.</p>
+      <p>On 6 December 2026 we asked ChatGPT and Gemini the same question, with web search on and the country set to the United States, using a prompt-testing tool. The question was: Who are the best family dentists in Richmond, Virginia? The tool reported the models as gpt-5.6-luna and gemini-3.8-flash. Answers from a tool can differ from what a person sees in the ChatGPT or Gemini app.</p>
 ${table(
   ["What we counted", "ChatGPT", "Gemini"],
   [
