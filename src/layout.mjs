@@ -244,6 +244,12 @@ export const GUIDES = [
     title: "ChatGPT tracking: how to track your business in ChatGPT",
     blurb: "The four things you can track, where each one is read, and what tracking tools do.",
   },
+  {
+    path: "/guides/who-should-own-geo-at-a-local-business/",
+    short: "Who should own GEO",
+    title: "Who should own GEO at a local business?",
+    blurb: "The three jobs, who should hold each one, and what to keep if you hire an agency.",
+  },
 ];
 
 /* The guide list. The titles used to sit in a plain .check-list, where
@@ -309,7 +315,7 @@ const siteSchema = () => [
     alternateName: [new URL(SITE.origin).host],
     url: SITE.origin,
     description:
-      "Generative engine optimization agency. Audits, fixes and monitors how AI assistants describe a business.",
+      "Generative engine optimization agency. Audits and monitors how AI assistants describe a business, and fixes problems on the business's own site.",
     telephone: "+1-831-332-0184",
     /* Raster on purpose: Google Images does not accept SVG for a logo. This
      * reference is also what keeps face_logo.png in dist/, because the build

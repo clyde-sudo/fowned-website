@@ -5,12 +5,12 @@ import { SITE } from "../layout.mjs";
  * (Google autocomplete, 2026-10-29, with seven sibling phrasings), plus whether
  * AI recommendations can be trusted and why AI referrals dip. Every study
  * figure in the evidence table is from the DrBicuspid article (2026-10-28), read
- * in full; keep it that way. The 2026-12-06 table is Fowned's own one-run test. FAQ answers are shared constants so the schema text matches the
+ * in full; keep it that way. The study's date, app names, prompt (five practices with phone numbers), same-day repeat and Featured placements are from dental.me/dental-market-data/ai-dentist-recommendations/, read 2026-12-08. The 2026-12-06 table is Fowned's own one-run test. FAQ answers are shared constants so the schema text matches the
  * visible text exactly. Funnel job: informational spoke -> /audit/. */
 const Q_WHY = "Why does ChatGPT give different answers to the same question?";
 const A_WHY = "An assistant writes each answer fresh. It chooses its words with some randomness built in, and when web search is on it reads some of the pages its search returns at that moment. Change the wording, the assistant or the location and the list can change again. Asking the same question twice gives two separate samples, not two looks at one fixed ranking.";
 const Q_RANDOM = "Are AI recommendations for local businesses random?";
-const A_RANDOM = "Not entirely. An assistant draws on what it learned in training and on the pages it finds when it searches. In a 2026 Dental.me study of the 10 largest US cities, 38% of recommended practices changed when the same question was asked again, so most stayed. A site the assistant can fetch, pages that say plainly what the business does and where, and outside listings that agree are parts of being named that a business can work on.";
+const A_RANDOM = "Not entirely. An assistant draws on what it learned in training and on the pages it finds when it searches. In a 2026 Dental.me study, a same-day repeat of the question in the 10 largest US cities changed 38% of recommended practices, so most stayed in that test. A business can work on a site the assistant can fetch, pages that say plainly what it does and where, and outside listings that agree. None of these guarantees a mention.";
 const Q_DIP = "Why did my AI referrals go down this month?";
 const A_DIP = "Check four things before concluding anything. Answers vary, so one month can be noise; compare several. Some visits from AI apps arrive with no referrer, so they read as direct visits. The analytics tag on your site may report to a different account than the one you are reading, which can happen when more than one agency has worked on the site. And many categories are seasonal. A fall in referrals alone does not show that the recommendations changed. To learn that, ask the same questions on a schedule and count how often your business is named.";
 const Q_SAME = "Does ChatGPT give everyone the same answer?";
@@ -87,19 +87,19 @@ ${answer(
   <section>
     <div class="container narrow">
 ${head({ label: "The evidence", h: "What a 2026 study of dentist recommendations found." })}
-      <p>Dental.me, a dental directory, asked ChatGPT, Gemini and Claude one question, who are the best dentists, in each of the 50 largest US cities. <a class="inline-link" href="${STUDY}" rel="noopener">DrBicuspid reported the results</a> on 28 October 2026.</p>
+      <p>Dental.me, a dental directory, asked the ChatGPT, Gemini and Claude apps on 16 October 2026 for the best dentists in each of the 50 largest US cities, requesting five practices with phone numbers. <a class="inline-link" href="${STUDY}" rel="noopener">DrBicuspid reported the results</a> on 28 October 2026.</p>
 ${table(
   ["Finding", "Result"],
   [
     ["Different practices named as best, across all three assistants", "560"],
     ["Practices named by all three", "30"],
-    ["Cities where the three had no consensus on the best practice", "28"],
+    ["Cities where no practice appeared on all three lists", "28 of 50"],
     ["Recommended practices that changed when the same question was asked again, in the 10 largest cities", "38%"],
     ["A Baltimore practice Gemini included in its five highly rated picks", "3.1 stars on 24 Google reviews"],
     ["Baltimore practices in the directory's own data at 4.8 stars or higher with more than 100 reviews", "49"],
   ]
 )}
-      <p>Two cautions. The study comes from a dental directory, and it asked the broadest question possible. The article reports a repeat question only for the 10 largest cities. The Baltimore rows are the ones for a business owner to note: one of Gemini's five picks had 3.1 stars on 24 reviews, in a city where the directory counts 49 practices at 4.8 stars or higher on more than 100 reviews. In that answer, a practice did not need a strong rating to be named.</p>
+      <p>Two cautions. The study comes from a dental directory that sells featured placements, and it asked a very broad question. The article reports a repeat question only for the 10 largest cities. The Baltimore rows are the ones for a business owner to note: one of Gemini's five picks had 3.1 stars on 24 reviews, in a city where the directory counts 49 practices at 4.8 stars or higher on more than 100 reviews. In that answer, a practice did not need a strong rating to be named.</p>
     </div>
   </section>
 
@@ -122,7 +122,7 @@ ${table(
     <div class="container narrow">
 ${head({ label: "What it means for you", h: "Variable is not the same as random." })}
 ${answer(Q_RANDOM, A_RANDOM)}
-      <p>The work behind those parts is described in <a class="inline-link" href="/guides/geo-for-local-businesses/">GEO for local businesses</a>.</p>
+      <p>That work is described in <a class="inline-link" href="/guides/geo-for-local-businesses/">GEO for local businesses</a>.</p>
 ${answer(
   "Is one AI answer good evidence either way?",
   "No. One answer is one sample. A screenshot showing your business named proves it can be named, not that it usually is, and a screenshot showing a competitor proves just as little. Anyone selling or judging AI visibility from a single answer is reporting a sample of one."
@@ -149,7 +149,7 @@ ${relatedGuides("/guides/why-chatgpt-gives-different-answers/")}
 
 ${cta({
   h: "Find out whether assistants can read your site.",
-  p: "The free audit checks whether AI retrieval can fetch and read your site, one part of being named that you control. A person emails it to you within 2 business days.",
+  p: "The free audit checks whether your robots.txt allows AI search agents and whether your key business details can be read on your pages. A person emails it to you within 2 business days.",
   primary: { href: "/audit/", text: "Request my free audit →", ev: "guide_why_answers_change" },
   secondary: { href: "/guides/geo-for-local-businesses/", text: "GEO for local businesses", ev: "guide_why_answers_change_geo" },
 })}`,
