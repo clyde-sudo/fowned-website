@@ -8,20 +8,20 @@ import { SITE } from "../layout.mjs";
  * in full; keep it that way. The 2026-12-06 table is Fowned's own one-run test. FAQ answers are shared constants so the schema text matches the
  * visible text exactly. Funnel job: informational spoke -> /audit/. */
 const Q_WHY = "Why does ChatGPT give different answers to the same question?";
-const A_WHY = "An assistant writes each answer fresh. It chooses its words with some randomness built in, and when web search is on it reads whatever pages its search returns at that moment. Change the wording, the assistant or the location and the list changes again. Two askings of the same question are two separate samples, not two looks at one fixed ranking.";
+const A_WHY = "An assistant writes each answer fresh. It chooses its words with some randomness built in, and when web search is on it reads some of the pages its search returns at that moment. Change the wording, the assistant or the location and the list can change again. Asking the same question twice gives two separate samples, not two looks at one fixed ranking.";
 const Q_RANDOM = "Are AI recommendations for local businesses random?";
-const A_RANDOM = "Not entirely. An assistant can only name a business it can find and read, and the study below shows the best rated are not always the ones named. A site the assistant can fetch, pages that say plainly what the business does and where, and outside listings that agree are the parts of being named that a business controls.";
+const A_RANDOM = "Not entirely. An assistant draws on what it learned in training and on the pages it finds when it searches. In a 2026 Dental.me study of the 10 largest US cities, 38% of recommended practices changed when the same question was asked again, so most stayed. A site the assistant can fetch, pages that say plainly what the business does and where, and outside listings that agree are parts of being named that a business can work on.";
 const Q_DIP = "Why did my AI referrals go down this month?";
-const A_DIP = "Check four things before concluding anything. Answers vary, so one month can be noise; compare several. AI apps often send visitors with no referrer, so they read as direct visits. The analytics tag on your site may report to a different account than the one you are reading, which can happen when more than one agency has worked on the site. And many categories are seasonal. Only a trend across months, measured the same way each time, says the recommendations themselves changed.";
+const A_DIP = "Check four things before concluding anything. Answers vary, so one month can be noise; compare several. Some visits from AI apps arrive with no referrer, so they read as direct visits. The analytics tag on your site may report to a different account than the one you are reading, which can happen when more than one agency has worked on the site. And many categories are seasonal. A fall in referrals alone does not show that the recommendations changed. To learn that, ask the same questions on a schedule and count how often your business is named.";
 const Q_SAME = "Does ChatGPT give everyone the same answer?";
-const A_SAME = "No. Two people asking the same question can get different answers, and so can one person asking twice. Each answer is written fresh, the pages it reads change, and the wording, the place and, in ChatGPT, saved memories can change who is named. Different assistants can name different businesses too: in one test on 6 December 2026, ChatGPT and Gemini named only one practice in common.";
+const A_SAME = "No. Two people asking the same question can get different answers, and so can one person asking twice. Each answer is written fresh, the pages it reads can change, and the wording, the place and saved memories or past chats can change who is named. Different assistants can name different businesses too: in our test on 6 December 2026, one question about family dentists in Richmond, Virginia, asked once of each through a testing tool, ChatGPT and Gemini named only one practice in common.";
 const STUDY = "https://www.drbicuspid.com/dental-practice/patient-communication/marketing/article/15838262/asking-ai-to-recommend-dentists-isnt-going-well";
 
 export default {
   path: "/guides/why-chatgpt-gives-different-answers/",
   title: "Why ChatGPT gives different answers to the same question | Fowned",
   description:
-    "Why ChatGPT, Gemini and other assistants recommend different businesses each time you ask, what a 2026 study of dentist recommendations found, and how a local business should measure through it.",
+    "Why ChatGPT and Gemini can recommend different businesses, what a 2026 dentist study and our own test found, and how a local business can measure it.",
   schema: [
     {
       "@context": "https://schema.org",
@@ -45,7 +45,7 @@ export default {
   body: `  <section class="page-hero">
     <div class="container narrow">
       <span class="label">Guide</span>
-      <h1>Why ChatGPT gives a different answer every time you ask.</h1>
+      <h1>Why ChatGPT can give a different answer each time you ask.</h1>
       <p class="hero-sub">If you asked an assistant to recommend a business like yours, asked again, and got a different list, nothing broke. This page explains why it happens, what one large study and one small test of our own found, and how to measure a business's AI visibility when no single answer can be trusted on its own.</p>
     </div>
   </section>
@@ -60,22 +60,26 @@ ${answer(Q_SAME, A_SAME)}
 
   <section>
     <div class="container narrow">
-${head({ label: "The causes", h: "Four reasons the list changes." })}
+${head({ label: "The causes", h: "Five reasons the list changes." })}
 ${answer(
   "1. The answer is written, not looked up",
-  "There is no stored list of the best dentists in your town that the assistant reads out. Each answer is generated word by word, and the model is built to vary its choices slightly each time. On a question with many reasonable answers, such as which local business to choose, that small variation is enough to change who gets named."
+  "There is no stored list of the best dentists in your town that the assistant reads out. Each answer is generated word by word, and the model is built to vary its choices slightly each time. On a question with many reasonable answers, such as which local business to choose, that small variation can be enough to change who gets named."
 )}
 ${answer(
   "2. Live search returns different pages",
-  "When an assistant searches the web before it answers, it reads some of the pages that come back, and what comes back changes over time. A business named on a page the assistant happened to read is in the answer. The same business, missing from the pages read the next time, is not."
+  "When an assistant searches the web before it answers, it reads some of the pages that come back, and what comes back changes over time. A business named on a page the assistant read may appear in the answer, but being on that page does not guarantee a mention. The next search may bring back different pages."
 )}
 ${answer(
   "3. The wording and the place change the question",
-  "Best orthodontist near me, best reviewed orthodontist in a named town, and how much braces cost nearby are three different questions to an assistant, and each one sends it to different sources. Where the person is, or which town the question names, changes the candidates before anything else happens."
+  "Best orthodontist near me, best reviewed orthodontist in a named town, and how much braces cost nearby are three different questions to an assistant, and each one can lead it to different sources. Where the person is, or which town the question names, can change the candidates before anything else happens."
 )}
 ${answer(
   "4. Each assistant is a different system",
-  "ChatGPT, Gemini, Claude and Perplexity are built by different companies, search the web through different systems and can rely on different sources. A business named by one is not automatically named by the others, which is why each one has to be checked on its own."
+  "ChatGPT, Gemini, Claude and Perplexity are built by different companies, may search the web through different systems and can rely on different sources. A business named by one is not automatically named by the others, which is why each one has to be checked on its own."
+)}
+${answer(
+  "5. The person asking is different",
+  "ChatGPT can use saved memories and an approximate location when it searches, and Gemini can personalize answers from past chats where that feature is available. Two people typing the same words may not be giving the assistant the same context."
 )}
     </div>
   </section>
@@ -95,7 +99,7 @@ ${table(
     ["Baltimore practices in the directory's own data at 4.8 stars or higher with more than 100 reviews", "49"],
   ]
 )}
-      <p>Two cautions. The study comes from a dental directory, and it asked the broadest question possible. The article reports a repeat question only for the 10 largest cities. The Baltimore rows are the ones for a business owner to note: one of Gemini's five picks had 3.1 stars on 24 reviews, in a city where 49 practices have 4.8 stars or higher on more than 100 reviews. A strong rating on its own did not decide who was named.</p>
+      <p>Two cautions. The study comes from a dental directory, and it asked the broadest question possible. The article reports a repeat question only for the 10 largest cities. The Baltimore rows are the ones for a business owner to note: one of Gemini's five picks had 3.1 stars on 24 reviews, in a city where the directory counts 49 practices at 4.8 stars or higher on more than 100 reviews. In that answer, a practice did not need a strong rating to be named.</p>
     </div>
   </section>
 
@@ -107,8 +111,7 @@ ${table(
   ["What we counted", "ChatGPT", "Gemini"],
   [
     ["Family practices named", "6, plus 1 children's practice and 1 mentioned only for its hours", "6"],
-    ["Named by both assistants", "1", "1"],
-    ["Pages cited", "3, none a practice's own site", "12 links across 9 sites, 6 of them practice-owned"],
+    ["Pages cited", "3, none a practice's own site", "12 links across 9 sites; 6 of the 9 sites are practice-owned"],
   ]
 )}
       <p>Only one practice appeared in both answers. This is one question in one city, asked once of each assistant, so it shows that these two answers differed on that day. It does not show how often either one repeats itself, and it is not a measure of any business's share of answers. For that you need the repeated, counted method in the steps below.</p>
@@ -146,7 +149,7 @@ ${relatedGuides("/guides/why-chatgpt-gives-different-answers/")}
 
 ${cta({
   h: "Find out whether assistants can read your site.",
-  p: "The free audit checks whether AI retrieval can fetch and read your site, the part of being named that you control. A person emails it to you within 2 business days.",
+  p: "The free audit checks whether AI retrieval can fetch and read your site, one part of being named that you control. A person emails it to you within 2 business days.",
   primary: { href: "/audit/", text: "Request my free audit →", ev: "guide_why_answers_change" },
   secondary: { href: "/guides/geo-for-local-businesses/", text: "GEO for local businesses", ev: "guide_why_answers_change_geo" },
 })}`,
