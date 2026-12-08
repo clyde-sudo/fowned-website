@@ -102,11 +102,11 @@ ${table(
   <section>
     <div class="container narrow">
 ${head({ label: "Our own test", h: "Same question, two assistants." })}
-      <p>On 6 December 2026 we asked ChatGPT and Gemini the same question, with web search on and the country set to the United States, using a prompt-testing tool. The question was: Who are the best family dentists in Richmond, Virginia? The tool reported the models as gpt-5.6-luna and gemini-3.8-flash. Answers from a tool can differ from what a person sees in the ChatGPT or Gemini app.</p>
+      <p>On 6 December 2026 we asked ChatGPT and Gemini the same question, with web search on, using a prompt-testing tool. We set the country to the United States, and the tool's record shows that setting for ChatGPT only. The question was: Who are the best family dentists in Richmond, Virginia? The tool reported the models as gpt-5.6-luna and gemini-3.8-flash. Answers from a tool can differ from what a person sees in the ChatGPT or Gemini app.</p>
 ${table(
   ["What we counted", "ChatGPT", "Gemini"],
   [
-    ["Family practices named", "6, plus 1 children's practice", "6"],
+    ["Family practices named", "6, plus 1 children's practice and 1 mentioned only for its hours", "6"],
     ["Named by both assistants", "1", "1"],
     ["Pages cited", "3, none a practice's own site", "12 links across 9 sites, 6 of them practice-owned"],
   ]
