@@ -10,7 +10,7 @@ import { SITE } from "../layout.mjs";
 const Q_WHICH = "How do I know which leads found me from ChatGPT?";
 const A_WHICH = "Use three records together. First, the referrer: a visitor who clicks a link in ChatGPT may arrive with chatgpt.com as the referring site, sometimes with utm_source=chatgpt.com added to the address, and when it does your analytics can report it. Second, ask every new lead how they heard about you, and include an AI assistant such as ChatGPT as one of the answers. Third, put a campaign tag on the links you control, such as the website link on your Google Business Profile. No one record catches every lead; together they show which leads were observed coming from AI and which are unknown.";
 const Q_DIP = "Why did my AI referrals go down?";
-const A_DIP = "Check four things before concluding anything. AI answers vary from one asking to the next, so one month can be noise. AI apps often open links with no referrer, so those visitors are counted as direct. The analytics tag on your site may report to a different account than the one you are reading, which can happen when more than one agency has worked on the site. And many categories are seasonal. Only a trend across several months, measured the same way each time, says the recommendations changed.";
+const A_DIP = "Check four things before concluding anything. AI answers vary from one asking to the next, so one month can be noise. Some links opened from AI apps arrive with no referrer, so those visitors are counted as direct. The analytics tag on your site may report to a different account than the one you are reading, which can happen when more than one agency has worked on the site. And many categories are seasonal. A fall in referrals alone does not show that the recommendations changed. To learn that, ask the same questions on a schedule and count how often your business is named.";
 
 export default {
   path: "/guides/how-to-track-leads-from-chatgpt/",
@@ -62,8 +62,8 @@ ${answer(
   "When a visitor clicks a link in ChatGPT, Perplexity or Gemini, their browser may send the address of the page they came from. When it does, you have an observed AI referrer, and that is a fact. When it does not, you have nothing, and the correct label for nothing is unknown."
 )}
 ${answer(
-  "AI surfaces strip the referrer often",
-  "Links opened from a chat interface frequently arrive with no referrer at all. The visitor then looks identical to someone who typed your address by hand. Analytics tools label this direct, and reports built on that label quietly convert a missing measurement into a claim that the visitor was not from AI, or worse, that they were."
+  "AI surfaces can arrive without a referrer",
+  "Links opened from a chat interface can arrive with no referrer at all. The visitor then looks identical to someone who typed your address by hand. Analytics tools label this direct, and reports built on that label quietly convert a missing measurement into a claim that the visitor was not from AI, or worse, that they were."
 )}
 ${answer(
   "Campaign tags survive when the referrer does not",
