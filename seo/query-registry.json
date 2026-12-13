@@ -444,12 +444,10 @@
   },
   {
    "q": "does schema help local businesses appear in ai search",
-   "owner": "GAP",
+   "owner": "/guides/does-schema-help-local-businesses-in-ai-search/",
    "cluster": "c7-sources",
    "source": "openseo-saved-2026-09-06",
-   "status": "gap",
-   "reason": "Evidence posts not yet built (directories and citations; schema). Finish the source-map research first (mandate s4).",
-   "review_by": "2027-01-24"
+   "status": "owned"
   },
   {
    "q": "how do i know which leads found me from chatgpt?",
@@ -720,7 +718,8 @@
   "/guides/local-seo-vs-geo-vs-aeo/",
   "/guides/what-sources-chatgpt-uses-to-recommend-local-businesses/",
   "/guides/who-should-own-geo-at-a-local-business/",
-  "/guides/why-chatgpt-gives-different-answers/"
+  "/guides/why-chatgpt-gives-different-answers/",
+  "/guides/does-schema-help-local-businesses-in-ai-search/"
  ],
  "undeclared_pages_note": "Pages 00-22 have no 'Primary query' header comment; this registry is their only ownership record. Adding comments would move each page's dateModified, so they are added on each page's next content edit.",
  "ignored_queries": [
