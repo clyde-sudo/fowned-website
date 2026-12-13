@@ -6,24 +6,54 @@
  * it writes to the production D1, so only the person who did the step runs it.
  *
  *   node tools/lead-status.mjs 42 AUDIT_DELIVERED --by CHUDI [--note "sent pdf"] [--at 2026-12-14T18:00:00Z] [--apply]
+ *
+ * If a run is cut off, run the same command again with the same --at: it
+ * writes only what is missing.
  */
-import { planTransition } from "../src/lifecycle.mjs";
+import { planTransition, STAMP, AUDIT_REQUEST_SQL } from "../src/lifecycle.mjs";
 
-export async function main(argv, d1, out = console.log) {
-  const pos = argv.filter((a, i) => !a.startsWith("--") && !(argv[i - 1] || "").match(/^--(by|note|at)$/));
-  const flag = (n) => { const i = argv.indexOf(`--${n}`); return i >= 0 ? argv[i + 1] : undefined; };
-  const [idArg, to] = pos;
+const USAGE = "usage: lead-status.mjs <lead id> <AUDIT_DELIVERED|QUALIFIED|DISQUALIFIED> --by <CHUDI|CLYDE|PHOENIX> [--note text] [--at ISO] [--apply]";
+const VALUED = new Set(["--by", "--note", "--at"]);
+
+/** Strict flags: a value may not be missing or look like another flag, so a
+ * forgotten note can never swallow --apply. */
+export function parse(argv) {
+  const pos = [], flags = {};
+  for (let i = 0; i < argv.length; i++) {
+    const a = argv[i];
+    if (VALUED.has(a)) {
+      const v = argv[i + 1];
+      if (v === undefined || v.startsWith("--")) return { error: `${a} needs a value` };
+      flags[a.slice(2)] = v; i++;
+    } else if (a === "--apply") flags.apply = true;
+    else if (a.startsWith("--")) return { error: `unknown flag ${a}` };
+    else pos.push(a);
+  }
+  return { pos, flags };
+}
+
+export async function main(argv, d1, out = console.log, now = new Date().toISOString()) {
+  const p = parse(argv);
+  if (p.error) { out(`${p.error}\n${USAGE}`); return 2; }
+  const [idArg, to] = p.pos;
   const id = Number(idArg);
-  if (!Number.isInteger(id) || id < 1 || !to) { out("usage: lead-status.mjs <lead id> <AUDIT_DELIVERED|QUALIFIED|DISQUALIFIED> --by <CHUDI|CLYDE|PHOENIX> [--note text] [--at ISO] [--apply]"); return 2; }
-  const at = flag("at") || new Date().toISOString();
-  const rows = await d1.query(`SELECT id, status, message FROM leads WHERE id = ${id}`);
-  const plan = planTransition(rows[0], to, { at, by: flag("by"), note: flag("note") ?? null });
+  if (p.pos.length !== 2 || !Number.isInteger(id) || id < 1) { out(USAGE); return 2; }
+  const at = p.flags.at || now;
+  const read = () => d1.query(`SELECT id, status, timestamp, audit_delivered_at, qualified_at, disqualified_at, ${AUDIT_REQUEST_SQL} FROM leads WHERE id = ${id}`);
+  const [lead] = await read();
+  const plan = planTransition(lead, to, { at, by: p.flags.by, note: p.flags.note ?? null, now });
   if (plan.error) { out(`REFUSED: ${plan.error}`); return 1; }
-  if (!argv.includes("--apply")) { out(`DRY RUN (nothing written). Would run:\n${plan.sql}`); return 0; }
+  if (!p.flags.apply) { out(`DRY RUN (nothing written). Would run:\n${plan.sql}`); return 0; }
   await d1.exec(plan.sql);
-  const after = await d1.query(`SELECT status FROM leads WHERE id = ${id}`);
-  if (after[0]?.status !== to) { out(`NOT APPLIED: lead ${id} is ${after[0]?.status}; it changed since it was read, or the step was already recorded`); return 1; }
-  out(`APPLIED: lead ${id} ${rows[0].status} -> ${to} at ${at}`);
+  const [after] = await read();
+  const log = await d1.query(`SELECT by, at FROM lead_transitions WHERE lead_id = ${id} AND to_status = '${to}'`);
+  /* Landed means this run's time is on the lead and in the log, not merely
+   * that the lead has this status: someone else may have recorded it first. */
+  if (after?.status !== to || after?.[STAMP[to]] !== at || log[0]?.at !== at) {
+    out(`NOT APPLIED: lead ${id} is ${after?.status} stamped ${after?.[STAMP[to]] ?? "none"}; someone else recorded it, or it changed since it was read`);
+    return 1;
+  }
+  out(plan.repair ? `REPAIRED: lead ${id} ${to} at ${at} now has its log row` : `APPLIED: lead ${id} ${lead.status} -> ${to} at ${at}`);
   return 0;
 }
 

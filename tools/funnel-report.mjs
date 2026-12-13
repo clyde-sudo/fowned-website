@@ -1,43 +1,52 @@
 #!/usr/bin/env node
 /**
  * Read-only funnel and delivery-promise report from the production D1. It
- * only runs SELECTs, and it reads the audit-request marker inside SQL, so no
- * message text or contact detail leaves the database.
+ * only runs SELECTs, counts events inside SQL, and reads the audit-request
+ * marker inside SQL, so no message text or contact detail leaves the database.
  *
  *   node tools/funnel-report.mjs --since 2026-11-13 --until 2026-12-11 [--lifecycle-since <ISO>] [--json]
  *
- * --lifecycle-since: when migration 0004 reached production. Audit requests
- * stored before it have no delivery record and are counted as unrecorded.
+ * Delivery is measured from when migration 0004 landed (its schema_events
+ * row), or from --lifecycle-since if given. Before 0004 the report still runs
+ * and says delivery is UNMEASURED.
  */
-import { funnelReport } from "../src/lifecycle.mjs";
-import { AUDIT_REQUEST_MARKER } from "../functions/api/lead.js";
-import { lit } from "../src/lifecycle.mjs";
+import { funnelReport, lit, AUDIT_REQUEST_SQL } from "../src/lifecycle.mjs";
 
 const day = (s) => (/^\d{4}-\d{2}-\d{2}$/.test(s || "") ? `${s}T00:00:00.000Z` : null);
+/* wrangler --json prints a failed query as JSON on stdout and exits 1
+ * (measured 2026-12-12 against fowned-leads), so every stream is checked. */
+const missing = (e) => /no such (column|table)/i.test([e?.message, e?.stdout, e?.stderr].map(String).join(" "));
 
 export async function main(argv, d1, out = console.log, now = new Date().toISOString()) {
   const flag = (n) => { const i = argv.indexOf(`--${n}`); return i >= 0 ? argv[i + 1] : undefined; };
   const since = day(flag("since")), until = day(flag("until"));
   if (!since || !until || since >= until) { out("usage: funnel-report.mjs --since YYYY-MM-DD --until YYYY-MM-DD [--lifecycle-since ISO] [--json]"); return 2; }
-  const win = `>= ${lit(since)} AND %s < ${lit(until)}`;
-  const events = await d1.query(`SELECT ev, at, source FROM events WHERE at ${win.replace("%s", "at")}`);
-  const base = `id, status, timestamp, source, kind, notified,
-    substr(coalesce(message, ''), 1, ${AUDIT_REQUEST_MARKER.length}) = ${lit(AUDIT_REQUEST_MARKER)} AS audit_request`;
-  let leads, lifecycle = true;
+  const eventCounts = await d1.query(`SELECT ev, source, count(*) AS n FROM events WHERE at >= ${lit(since)} AND at < ${lit(until)} GROUP BY ev, source`);
+  const base = `id, status, timestamp, source, kind, notified, ${AUDIT_REQUEST_SQL}`;
+  const where = `WHERE timestamp >= ${lit(since)} AND timestamp < ${lit(until)}`;
+  let leads, lifecycleSince = flag("lifecycle-since") || null, state = "present";
   try {
-    leads = await d1.query(`SELECT ${base}, audit_delivered_at, qualified_at, disqualified_at FROM leads WHERE timestamp ${win.replace("%s", "timestamp")}`);
+    leads = await d1.query(`SELECT ${base}, audit_delivered_at, qualified_at, disqualified_at FROM leads ${where}`);
   } catch (e) {
-    if (!/no such column/i.test(String(e?.message || e) + String(e?.stderr || ""))) throw e;
-    lifecycle = false;
-    leads = await d1.query(`SELECT ${base} FROM leads WHERE timestamp ${win.replace("%s", "timestamp")}`);
+    if (!missing(e)) throw e;
+    state = "absent: migration 0004 not applied, delivery is UNMEASURED";
+    lifecycleSince = null;
+    leads = await d1.query(`SELECT ${base} FROM leads ${where}`);
   }
-  const r = funnelReport({ events, leads, since, until, now, lifecycleSince: lifecycle ? flag("lifecycle-since") || null : until });
-  r.lifecycle_columns = lifecycle ? "present" : "absent: migration 0004 not applied, delivery is UNMEASURED";
+  if (state === "present" && !lifecycleSince) {
+    try {
+      lifecycleSince = (await d1.query(`SELECT applied_at FROM schema_events WHERE name = '0004_lead_lifecycle'`))[0]?.applied_at || null;
+    } catch (e) { if (!missing(e)) throw e; }
+    if (!lifecycleSince) { out("REFUSED: the lifecycle columns exist but 0004 has no schema_events row; pass --lifecycle-since with the time 0004 was applied"); return 1; }
+  }
+  const r = funnelReport({ eventCounts, leads, since, until, now, lifecycleSince });
+  r.lifecycle_columns = state;
+  r.lifecycle_since = lifecycleSince;
   if (argv.includes("--json")) { out(JSON.stringify(r, null, 1)); return 0; }
   out(`Funnel ${flag("since")} to ${flag("until")} (until exclusive)`);
   for (const [k, v] of Object.entries(r.events)) out(`  event ${k}: ${typeof v === "object" ? JSON.stringify(v) : v}`);
   for (const [k, v] of Object.entries(r.leads)) out(`  leads ${k}: ${v}`);
-  out(`  2-business-day promise: ${JSON.stringify(r.sla_2_business_days)}`);
+  out(`  2-business-day promise: ${JSON.stringify(r.sla_2_business_days)} (delivery recorded since ${lifecycleSince ?? "never"})`);
   out(`  lifecycle columns: ${r.lifecycle_columns}`);
   out(`  not instrumented (no offer yet): ${r.not_instrumented.join(", ")}`);
   return 0;

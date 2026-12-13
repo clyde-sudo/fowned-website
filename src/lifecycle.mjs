@@ -28,17 +28,35 @@ export const TRANSITIONS = {
 export const ACTORS = new Set(["PHOENIX", "CLYDE", "CHUDI"]);
 
 /** The column each status stamps. */
-const STAMP = { AUDIT_DELIVERED: "audit_delivered_at", QUALIFIED: "qualified_at", DISQUALIFIED: "disqualified_at" };
+export const STAMP = { AUDIT_DELIVERED: "audit_delivered_at", QUALIFIED: "qualified_at", DISQUALIFIED: "disqualified_at" };
 
+/* The tools compute audit_request inside SQL, so message text never leaves
+ * D1; fixtures may pass the message instead. */
 export const isAuditRequest = (lead) =>
-  typeof lead?.message === "string" && lead.message.startsWith(AUDIT_REQUEST_MARKER);
+  lead?.audit_request !== undefined && lead?.audit_request !== null
+    ? Boolean(lead.audit_request)
+    : typeof lead?.message === "string" && lead.message.startsWith(AUDIT_REQUEST_MARKER);
+
+/** The SELECT expression that answers isAuditRequest without reading the text out. */
+export const AUDIT_REQUEST_SQL = `substr(coalesce(message, ''), 1, ${AUDIT_REQUEST_MARKER.length}) = '${AUDIT_REQUEST_MARKER.replace(/'/g, "''")}' AS audit_request`;
+
+/** A recorded time may be a little ahead of this clock (another machine). */
+const SKEW_MS = 5 * 60 * 1000;
 
 /** SQL string literal. The tools pass these through `wrangler d1 execute`,
  * which takes no bind parameters, so every value is quoted here and nowhere else. */
 export const lit = (v) => (v === null || v === undefined ? "NULL" : `'${String(v).replace(/'/g, "''")}'`);
 
+const ISO = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{3})?Z$/;
+
+/** Log a step, only if the lead now carries that status and that stamp. */
+const logSql = (id, from, to, at, by, note) =>
+  `INSERT OR IGNORE INTO lead_transitions (lead_id, from_status, to_status, at, by, note)
+  SELECT id, ${lit(from)}, status, ${lit(at)}, ${lit(by)}, ${lit(note)} FROM leads
+  WHERE id = ${id} AND status = ${lit(to)} AND ${STAMP[to]} = ${lit(at)};`;
+
 /**
- * Check a step and write its SQL. Returns { sql } or { error }.
+ * Check a step and write its SQL. Returns { sql, repair? } or { error }.
  *
  * Order matters, and neither statement relies on changes() or a transaction:
  * 1. The UPDATE moves the lead only if it still has the status the plan was
@@ -48,25 +66,38 @@ export const lit = (v) => (v === null || v === undefined ? "NULL" : `'${String(v
  * So two people recording different steps at once leave one applied step
  * and one log row that agree, a stale plan writes nothing, and a retried
  * plan adds no second log row (unique index on lead and status).
+ *
+ * A run cut off between the two statements leaves the lead moved with no log
+ * row. Re-running the same command (same --at) is then a repair: it writes
+ * only the missing log row. A different --at for a step already recorded is
+ * refused, so a step is never recorded twice with two times.
+ *
+ * `at` must fall between the request and now (plus a small clock skew): a
+ * backdated delivery would score as on time, a future one as anything.
  */
-export function planTransition(lead, to, { at, by, note = null }) {
+export function planTransition(lead, to, { at, by, note = null, now = new Date().toISOString() }) {
   if (!lead) return { error: "no such lead" };
   const from = lead.status;
-  if (!(from in TRANSITIONS)) return { error: `lead ${lead.id} has unknown status ${from}` };
-  if (!(to in STAMP)) return { error: `unknown status ${to}` };
-  if (!TRANSITIONS[from].includes(to)) return { error: `${from} cannot move to ${to}` };
-  if (to === "AUDIT_DELIVERED" && !isAuditRequest(lead)) return { error: `lead ${lead.id} did not request an audit` };
+  if (!Object.hasOwn(TRANSITIONS, from)) return { error: `lead ${lead.id} has unknown status ${from}` };
+  if (!Object.hasOwn(STAMP, to)) return { error: `unknown status ${to}` };
   if (!ACTORS.has(by)) return { error: `unknown actor ${by}` };
-  if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{3})?Z$/.test(at)) return { error: `at must be ISO 8601 UTC, got ${at}` };
-  const clean = note === null ? null : String(note).replace(/[\u0000-\u001f]/g, " ").slice(0, 200);
+  if (!ISO.test(at || "")) return { error: `at must be ISO 8601 UTC, got ${at}` };
+  if (lead.timestamp && Date.parse(at) < Date.parse(lead.timestamp)) return { error: `at ${at} is before the request (${lead.timestamp})` };
+  if (Date.parse(at) > Date.parse(now) + SKEW_MS) return { error: `at ${at} is in the future` };
   const id = Number(lead.id);
   if (!Number.isInteger(id) || id < 1) return { error: `bad lead id ${lead.id}` };
+  const clean = note === null ? null : String(note).replace(/[\u0000-\u001f]/g, " ").slice(0, 200);
+  if (from === to) {
+    if (lead[STAMP[to]] !== at) return { error: `already ${to} at ${lead[STAMP[to]]}` };
+    const prior = to === "AUDIT_DELIVERED" || !lead.audit_delivered_at ? "NEW" : "AUDIT_DELIVERED";
+    return { sql: logSql(id, prior, to, at, by, clean), repair: true };
+  }
+  if (!TRANSITIONS[from].includes(to)) return { error: `${from} cannot move to ${to}` };
+  if (to === "AUDIT_DELIVERED" && !isAuditRequest(lead)) return { error: `lead ${lead.id} did not request an audit` };
   const sql = [
     `UPDATE leads SET status = ${lit(to)}, ${STAMP[to]} = ${lit(at)}
   WHERE id = ${id} AND status = ${lit(from)};`,
-    `INSERT OR IGNORE INTO lead_transitions (lead_id, from_status, to_status, at, by, note)
-  SELECT id, ${lit(from)}, status, ${lit(at)}, ${lit(by)}, ${lit(clean)} FROM leads
-  WHERE id = ${id} AND status = ${lit(to)} AND ${STAMP[to]} = ${lit(at)};`,
+    logSql(id, from, to, at, by, clean),
   ].join("\n");
   return { sql };
 }
@@ -88,48 +119,51 @@ export function dueDay(requestIso) {
 /**
  * Funnel counts for one window, every stage kept separate (mandate: impressions,
  * clicks, sessions, leads and cash are never merged). `since` is inclusive and
- * `until` exclusive, both ISO. `now` decides which undelivered audits are overdue.
+ * `until` exclusive, both ISO. `eventCounts` arrive already counted and windowed
+ * in SQL ({ ev, source, n }); leads are windowed here. `now` decides which
+ * undelivered audits are overdue. Deploy-proof rows (isTestRow) are excluded and
+ * counted on their own line.
  *
  * Attribution: a lead or event whose source is DIRECT_OR_UNKNOWN is counted as
  * unknown, never as direct (see functions/api/event.js).
  *
  * SLA: a delivered audit met the promise when its Pacific delivery day is on or
- * before the due day. Requests stored before audit_delivered_at existed have no
- * delivery record; they are counted as unrecorded, not as late and not as met.
+ * before the due day. `lifecycleSince` is when migration 0004 landed: requests
+ * stored before it have no delivery record and count as unrecorded, never as
+ * late or met. Without it, every undelivered request counts as unrecorded.
  */
-export function funnelReport({ events, leads, since, until, now, lifecycleSince = null }) {
-  const inWin = (t) => t >= since && t < until;
-  const ev = events.filter((e) => inWin(e.at));
-  const count = (name) => ev.filter((e) => e.ev === name).length;
-  const pv = ev.filter((e) => e.ev === "page_view");
-  const bySource = {};
-  for (const e of pv) bySource[e.source] = (bySource[e.source] || 0) + 1;
+/** Rows that prove a deploy, not demand (tools/notify-test.sh marks them). */
+export const isTestRow = (l) => l.status === "TEST" || l.source === "NOTIFY_TEST";
 
-  const ld = leads.filter((l) => inWin(l.timestamp));
-  /* The report tool computes audit_request inside SQL so message text never
-   * leaves D1; fixtures may pass the message instead. */
-  const requests = ld.filter((l) => (l.audit_request === undefined ? isAuditRequest(l) : Boolean(l.audit_request)));
+export function funnelReport({ eventCounts, leads, since, until, now, lifecycleSince }) {
+  const count = (name) => eventCounts.filter((e) => e.ev === name).reduce((s, e) => s + Number(e.n), 0);
+  const pv = eventCounts.filter((e) => e.ev === "page_view");
+  const bySource = {};
+  for (const e of pv) bySource[e.source] = (bySource[e.source] || 0) + Number(e.n);
+  const unknownN = (rows) => rows.filter((r) => !r.source || r.source === "DIRECT_OR_UNKNOWN").reduce((s, r) => s + Number(r.n ?? 1), 0);
+
+  const inWin = (t) => t >= since && t < until;
+  const all = leads.filter((l) => inWin(l.timestamp));
+  const ld = all.filter((l) => !isTestRow(l));
+  const requests = ld.filter(isAuditRequest);
   const sla = { met: 0, late: 0, overdue_open: 0, open_not_due: 0, unrecorded: 0 };
   const today = pacificDay(now);
   for (const l of requests) {
     const due = dueDay(l.timestamp);
     if (l.audit_delivered_at) {
       pacificDay(l.audit_delivered_at) <= due ? sla.met++ : sla.late++;
-    } else if (lifecycleSince && l.timestamp < lifecycleSince) {
-      sla.unrecorded++;
-    } else if (l.status !== "NEW") {
+    } else if (!lifecycleSince || l.timestamp < lifecycleSince || l.status !== "NEW") {
       sla.unrecorded++;
     } else {
       today > due ? sla.overdue_open++ : sla.open_not_due++;
     }
   }
-  const unknown = (rows) => rows.filter((r) => !r.source || r.source === "DIRECT_OR_UNKNOWN").length;
   return {
     window: { since, until },
     events: {
-      page_view: pv.length,
+      page_view: count("page_view"),
       page_view_by_source: bySource,
-      page_view_unknown_source: unknown(pv),
+      page_view_unknown_source: unknownN(pv),
       cta_click: count("cta_click"),
       audit_start: count("audit_start"),
       audit_complete: count("audit_complete"),
@@ -141,7 +175,8 @@ export function funnelReport({ events, leads, since, until, now, lifecycleSince 
     },
     leads: {
       stored: ld.length,
-      unknown_source: unknown(ld),
+      test_rows_excluded: all.length - ld.length,
+      unknown_source: ld.filter((r) => !r.source || r.source === "DIRECT_OR_UNKNOWN").length,
       bookings: ld.filter((l) => l.kind === "BOOKING_SCHEDULED").length,
       audit_requests: requests.length,
       audit_delivered: requests.filter((l) => l.audit_delivered_at).length,

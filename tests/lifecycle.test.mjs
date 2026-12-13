@@ -6,6 +6,7 @@
  */
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { fakeD1 } from "./helpers/fake-d1.mjs";
 import { onRequestPost, AUDIT_REQUEST_MARKER } from "../functions/api/lead.js";
 import { planTransition, funnelReport, pacificDay, dueDay, lit } from "../src/lifecycle.mjs";
@@ -13,10 +14,12 @@ import { main as leadStatus } from "../tools/lead-status.mjs";
 import { main as funnel } from "../tools/funnel-report.mjs";
 
 const AT = "2026-12-14T18:00:00.000Z";
+const NOW = "2026-12-18T20:00:00.000Z";
+const audit = `${AUDIT_REQUEST_MARKER} Please check example.com.`;
 
 function db() {
   const d = fakeD1();
-  const add = (o) => {
+  const add = (o = {}) => {
     const r = { message: null, status: "NEW", timestamp: "2026-12-11T17:00:00.000Z", source: "GOOGLE_ORGANIC", kind: "FOWNED_LEAD", notified: 1, ...o };
     d.raw.prepare(`INSERT INTO leads (contact, message, status, timestamp, source, kind, notified) VALUES (?, ?, ?, ?, ?, ?, ?)`)
       .run("owner@example.com", r.message, r.status, r.timestamp, r.source, r.kind, r.notified);
@@ -28,18 +31,38 @@ function db() {
     async exec(sql) { d.raw.exec(sql); return []; },
   };
   const lead = (id) => d.raw.prepare("SELECT * FROM leads WHERE id = ?").get(id);
-  const steps = (id) => d.raw.prepare("SELECT * FROM lead_transitions WHERE lead_id = ?").all(id);
+  const steps = (id) => d.raw.prepare("SELECT * FROM lead_transitions WHERE lead_id = ? ORDER BY id").all(id);
   return { d, add, io, lead, steps };
 }
-const audit = `${AUDIT_REQUEST_MARKER} Please check example.com.`;
-const quiet = () => { const lines = []; return { lines, out: (s) => lines.push(s) }; };
+const quiet = () => { const lines = []; return { lines, out: (s) => lines.push(s), text: () => lines.join("\n") }; };
+const split = (plan) => plan.sql.split(";\n").map((s) => s.replace(/;?$/, ";"));
+const run = (io, args, now = NOW) => { const o = quiet(); return leadStatus(args, io, o.out, now).then((code) => ({ code, text: o.text() })); };
 
-test("migration 0004 adds the stamps and the one-row-per-step table", () => {
+/* ---- schema ------------------------------------------------------------ */
+
+test("migration 0004 adds the stamps, the one-row-per-step log and its own apply record", () => {
   const { d } = db();
   const cols = d.raw.prepare("PRAGMA table_info(leads)").all().map((c) => c.name);
   for (const c of ["audit_delivered_at", "qualified_at", "disqualified_at"]) assert.ok(cols.includes(c), c);
   const idx = d.raw.prepare("PRAGMA index_list(lead_transitions)").all();
   assert.ok(idx.some((i) => i.name === "idx_lead_transitions_once" && i.unique === 1));
+  assert.match(d.raw.prepare("SELECT applied_at FROM schema_events WHERE name = '0004_lead_lifecycle'").get().applied_at, /^\d{4}-\d{2}-\d{2}T/);
+});
+
+test("everything in 0004 except the three ALTERs can run twice, so a half-applied migration can be finished", () => {
+  const { d } = db();
+  const rest = readFileSync("migrations/0004_lead_lifecycle.sql", "utf8").split("\n").filter((l) => !/^ALTER TABLE/.test(l)).join("\n");
+  d.raw.exec(rest);
+  assert.equal(d.raw.prepare("SELECT count(*) AS n FROM schema_events").get().n, 1);
+});
+
+test("deleting a lead (a privacy request) deletes its log rows with it", async () => {
+  const { d, add, io, steps } = db();
+  d.raw.exec("PRAGMA foreign_keys = ON");
+  const id = add({ message: audit });
+  assert.equal((await run(io, [String(id), "AUDIT_DELIVERED", "--by", "CHUDI", "--at", AT, "--apply"])).code, 0);
+  d.raw.prepare("DELETE FROM leads WHERE id = ?").run(id);
+  assert.equal(steps(id).length, 0);
 });
 
 test("the live /api/lead handler still stores a lead after the migration", async () => {
@@ -57,63 +80,82 @@ test("the live /api/lead handler still stores a lead after the migration", async
   assert.deepEqual({ ...row }, { status: "NEW", audit_delivered_at: null });
 });
 
+/* ---- recording a step ---------------------------------------------------- */
+
 test("an audit request goes NEW -> AUDIT_DELIVERED -> QUALIFIED, stamped and logged", async () => {
   const { add, io, lead, steps } = db();
   const id = add({ message: audit });
-  const o = quiet();
-  assert.equal(await leadStatus([String(id), "AUDIT_DELIVERED", "--by", "CHUDI", "--at", AT, "--apply"], io, o.out), 0, o.lines.join("\n"));
-  assert.equal(lead(id).status, "AUDIT_DELIVERED");
+  const r1 = await run(io, [String(id), "AUDIT_DELIVERED", "--by", "CHUDI", "--at", AT, "--apply"]);
+  assert.equal(r1.code, 0, r1.text);
+  assert.match(r1.text, /^APPLIED/);
   assert.equal(lead(id).audit_delivered_at, AT);
   const later = "2026-12-15T18:00:00.000Z";
-  assert.equal(await leadStatus([String(id), "QUALIFIED", "--by", "CLYDE", "--at", later, "--apply"], io, o.out), 0);
+  assert.equal((await run(io, [String(id), "QUALIFIED", "--by", "CLYDE", "--at", later, "--apply"])).code, 0);
   assert.equal(lead(id).qualified_at, later);
-  assert.deepEqual(steps(id).map((s) => [s.from_status, s.to_status, s.by]), [["NEW", "AUDIT_DELIVERED", "CHUDI"], ["AUDIT_DELIVERED", "QUALIFIED", "CLYDE"]]);
+  const s = steps(id);
+  assert.deepEqual(s.map((x) => [x.from_status, x.to_status, x.by]), [["NEW", "AUDIT_DELIVERED", "CHUDI"], ["AUDIT_DELIVERED", "QUALIFIED", "CLYDE"]]);
+  assert.match(s[0].recorded_at, /^\d{4}-\d{2}-\d{2}T/);
 });
 
 test("dry run is the default and writes nothing", async () => {
   const { add, io, lead, steps } = db();
   const id = add({ message: audit });
-  const o = quiet();
-  assert.equal(await leadStatus([String(id), "AUDIT_DELIVERED", "--by", "CHUDI", "--at", AT], io, o.out), 0);
-  assert.match(o.lines.join("\n"), /DRY RUN/);
+  const r = await run(io, [String(id), "AUDIT_DELIVERED", "--by", "CHUDI", "--at", AT]);
+  assert.equal(r.code, 0);
+  assert.match(r.text, /DRY RUN/);
   assert.equal(lead(id).status, "NEW");
   assert.equal(steps(id).length, 0);
 });
 
-test("refused steps write nothing", async () => {
-  const { add, io, lead, steps } = db();
-  const plain = add({ message: "Call me about pricing." });
-  const done = add({ message: audit, status: "DISQUALIFIED" });
-  const cases = [
-    [[String(plain), "AUDIT_DELIVERED", "--by", "CHUDI"], /did not request an audit/],
-    [[String(done), "QUALIFIED", "--by", "CHUDI"], /DISQUALIFIED cannot move to QUALIFIED/],
-    [[String(plain), "WON", "--by", "CHUDI"], /unknown status WON/],
-    [[String(plain), "QUALIFIED", "--by", "SOMEONE"], /unknown actor/],
-    [[String(plain), "QUALIFIED", "--by", "CHUDI", "--at", "yesterday"], /ISO 8601/],
-    [["999", "QUALIFIED", "--by", "CHUDI"], /no such lead/],
-  ];
-  for (const [args, re] of cases) {
-    const o = quiet();
-    assert.equal(await leadStatus([...args, "--apply"], io, o.out), 1, args.join(" "));
-    assert.match(o.lines.join("\n"), re);
+test("a flag with no value is refused, so a forgotten note cannot swallow --apply", async () => {
+  const { add, io, lead } = db();
+  const id = add({ message: audit });
+  for (const args of [["--note", "--apply"], ["--note"], ["--at", "--apply"], ["--force", "--apply"]]) {
+    const r = await run(io, [String(id), "AUDIT_DELIVERED", "--by", "CHUDI", ...args]);
+    assert.equal(r.code, 2, args.join(" "));
   }
-  assert.equal(lead(plain).status, "NEW");
-  assert.equal(steps(plain).length + steps(done).length, 0);
+  assert.equal(lead(id).status, "NEW");
 });
 
-test("the same step recorded twice is one row, and a stale plan writes nothing", async () => {
+test("refused steps write nothing", async () => {
+  const { d, add, io, lead, steps } = db();
+  const plain = add({ message: "Call me about pricing." });
+  const done = add({ message: audit, status: "DISQUALIFIED" });
+  const odd = add({ message: audit });
+  d.raw.prepare("UPDATE leads SET status = 'toString' WHERE id = ?").run(odd);
+  const cases = [
+    [[String(plain), "AUDIT_DELIVERED", "--by", "CHUDI", "--at", AT], /did not request an audit/],
+    [[String(done), "QUALIFIED", "--by", "CHUDI", "--at", AT], /DISQUALIFIED cannot move to QUALIFIED/],
+    [[String(plain), "WON", "--by", "CHUDI", "--at", AT], /unknown status WON/],
+    [[String(plain), "QUALIFIED", "--by", "SOMEONE", "--at", AT], /unknown actor/],
+    [[String(plain), "QUALIFIED", "--by", "CHUDI", "--at", "yesterday"], /ISO 8601/],
+    [[String(plain), "QUALIFIED", "--by", "CHUDI", "--at", "2020-01-01T00:00:00Z"], /before the request/],
+    [[String(plain), "QUALIFIED", "--by", "CHUDI", "--at", "2099-01-01T00:00:00Z"], /in the future/],
+    [[String(odd), "QUALIFIED", "--by", "CHUDI", "--at", AT], /unknown status toString/],
+    [["999", "QUALIFIED", "--by", "CHUDI", "--at", AT], /no such lead/],
+  ];
+  for (const [args, re] of cases) {
+    const r = await run(io, [...args, "--apply"]);
+    assert.equal(r.code, 1, args.join(" "));
+    assert.match(r.text, re);
+  }
+  assert.equal(lead(plain).status, "NEW");
+  assert.equal(steps(plain).length + steps(done).length + steps(odd).length, 0);
+});
+
+/* ---- races, retries, interrupted runs ----------------------------------- */
+
+test("a stale plan writes nothing, and the same plan run twice logs once", () => {
   const { d, add, lead, steps } = db();
   const id = add({ message: audit });
-  const plan = planTransition(lead(id), "AUDIT_DELIVERED", { at: AT, by: "CHUDI" });
+  const plan = planTransition(lead(id), "AUDIT_DELIVERED", { at: AT, by: "CHUDI", now: NOW });
   d.raw.exec(plan.sql);
   d.raw.exec(plan.sql);
   assert.equal(steps(id).length, 1);
-  /* Someone else disqualified the lead after this plan was made. */
   const id2 = add({ message: audit });
-  const stale = planTransition(lead(id2), "AUDIT_DELIVERED", { at: AT, by: "CHUDI" });
+  const stale = planTransition(lead(id2), "AUDIT_DELIVERED", { at: AT, by: "CHUDI", now: NOW });
   d.raw.prepare("UPDATE leads SET status = 'DISQUALIFIED' WHERE id = ?").run(id2);
   d.raw.exec(stale.sql);
-  assert.equal(lead(id2).status, "DISQUALIFIED");
   assert.equal(lead(id2).audit_delivered_at, null);
   assert.equal(steps(id2).length, 0);
 });
@@ -121,8 +163,8 @@ test("the same step recorded twice is one row, and a stale plan writes nothing",
 test("two people recording different steps at once leave one step and a log that agrees", () => {
   const { d, add, lead, steps } = db();
   const id = add({ message: audit });
-  const [u1, i1] = planTransition(lead(id), "AUDIT_DELIVERED", { at: AT, by: "CHUDI" }).sql.split(";\n").map((s) => s.replace(/;?$/, ";"));
-  const [u2, i2] = planTransition(lead(id), "DISQUALIFIED", { at: "2026-12-14T18:00:01.000Z", by: "CLYDE" }).sql.split(";\n").map((s) => s.replace(/;?$/, ";"));
+  const [u1, i1] = split(planTransition(lead(id), "AUDIT_DELIVERED", { at: AT, by: "CHUDI", now: NOW }));
+  const [u2, i2] = split(planTransition(lead(id), "DISQUALIFIED", { at: "2026-12-14T18:00:01.000Z", by: "CLYDE", now: NOW }));
   for (const s of [u1, u2, i1, i2]) d.raw.exec(s);
   assert.equal(lead(id).status, "AUDIT_DELIVERED");
   assert.equal(lead(id).disqualified_at, null);
@@ -132,31 +174,57 @@ test("two people recording different steps at once leave one step and a log that
 test("two people recording the same step at once: the log credits the one whose update landed", () => {
   const { d, add, lead, steps } = db();
   const id = add({ message: audit });
-  const split = (p) => p.sql.split(";\n").map((s) => s.replace(/;?$/, ";"));
-  const [u1, i1] = split(planTransition(lead(id), "AUDIT_DELIVERED", { at: AT, by: "CHUDI" }));
-  const [u2, i2] = split(planTransition(lead(id), "AUDIT_DELIVERED", { at: "2026-12-14T18:05:00.000Z", by: "CLYDE" }));
+  const [u1, i1] = split(planTransition(lead(id), "AUDIT_DELIVERED", { at: AT, by: "CHUDI", now: NOW }));
+  const [u2, i2] = split(planTransition(lead(id), "AUDIT_DELIVERED", { at: "2026-12-14T18:05:00.000Z", by: "CLYDE", now: NOW }));
   for (const s of [u1, u2, i2, i1]) d.raw.exec(s);
   assert.equal(lead(id).audit_delivered_at, AT);
   assert.deepEqual(steps(id).map((s) => [s.by, s.at]), [["CHUDI", AT]]);
 });
 
-test("a retried log statement adds no second row", () => {
-  const { d, add, lead, steps } = db();
+test("the person whose write lost is told NOT APPLIED, not APPLIED", async () => {
+  const { add, io, lead } = db();
   const id = add({ message: audit });
-  const [u, i] = planTransition(lead(id), "AUDIT_DELIVERED", { at: AT, by: "CHUDI" }).sql.split(";\n").map((s) => s.replace(/;?$/, ";"));
-  d.raw.exec(u); d.raw.exec(i); d.raw.exec(i);
+  const snapshot = await io.query(`SELECT id, status, timestamp, audit_delivered_at, qualified_at, disqualified_at, 1 AS audit_request FROM leads WHERE id = ${id}`);
+  assert.equal((await run(io, [String(id), "AUDIT_DELIVERED", "--by", "CHUDI", "--at", AT, "--apply"])).code, 0);
+  /* Clyde read the lead while it was still NEW. */
+  let first = true;
+  const stale = { async query(sql) { if (first) { first = false; return snapshot; } return io.query(sql); }, exec: io.exec };
+  const r = await run(stale, [String(id), "AUDIT_DELIVERED", "--by", "CLYDE", "--at", "2026-12-14T18:05:00.000Z", "--apply"]);
+  assert.equal(r.code, 1);
+  assert.match(r.text, /^NOT APPLIED/);
+  assert.equal(lead(id).audit_delivered_at, AT);
+});
+
+test("a run cut off before its log row is repaired by running the same command again", async () => {
+  const { d, add, io, lead, steps } = db();
+  const id = add({ message: audit });
+  const [update] = split(planTransition(lead(id), "AUDIT_DELIVERED", { at: AT, by: "CHUDI", now: NOW }));
+  d.raw.exec(update);
+  assert.equal(steps(id).length, 0);
+  const r = await run(io, [String(id), "AUDIT_DELIVERED", "--by", "CHUDI", "--at", AT, "--apply"]);
+  assert.equal(r.code, 0, r.text);
+  assert.match(r.text, /^REPAIRED/);
+  assert.deepEqual(steps(id).map((s) => [s.from_status, s.to_status, s.by, s.at]), [["NEW", "AUDIT_DELIVERED", "CHUDI", AT]]);
+  /* A full retry of a run that did land is the same repair, and adds nothing. */
+  assert.equal((await run(io, [String(id), "AUDIT_DELIVERED", "--by", "CHUDI", "--at", AT, "--apply"])).code, 0);
   assert.equal(steps(id).length, 1);
+  /* The same step with a different time is refused. */
+  const other = await run(io, [String(id), "AUDIT_DELIVERED", "--by", "CHUDI", "--at", "2026-12-15T18:00:00.000Z", "--apply"]);
+  assert.equal(other.code, 1);
+  assert.match(other.text, /already AUDIT_DELIVERED/);
 });
 
 test("a note is stored as text, never run as SQL", async () => {
   const { d, add, io, steps } = db();
   const id = add({ message: audit });
   const note = "sent'); DROP TABLE leads; --\nline two";
-  assert.equal(await leadStatus([String(id), "AUDIT_DELIVERED", "--by", "CHUDI", "--at", AT, "--note", note, "--apply"], io, () => {}), 0);
+  assert.equal((await run(io, [String(id), "AUDIT_DELIVERED", "--by", "CHUDI", "--at", AT, "--note", note, "--apply"])).code, 0);
   assert.equal(steps(id)[0].note, note.replace("\n", " "));
   assert.ok(d.raw.prepare("SELECT count(*) AS n FROM leads").get().n >= 1);
   assert.equal(lit("it's"), "'it''s'");
 });
+
+/* ---- the report ---------------------------------------------------------- */
 
 test("due day counts 2 business days on the Pacific calendar", () => {
   assert.equal(dueDay("2026-12-11T17:00:00.000Z"), "2026-12-15"); // Fri morning -> Tue
@@ -165,14 +233,13 @@ test("due day counts 2 business days on the Pacific calendar", () => {
   assert.equal(pacificDay("2026-12-16T07:59:00.000Z"), "2026-12-15");
 });
 
-test("report keeps stages apart, counts unknown attribution, and scores the promise", () => {
-  const since = "2026-12-07T00:00:00.000Z", until = "2026-12-21T00:00:00.000Z", now = "2026-12-18T20:00:00.000Z";
-  const events = [
-    { ev: "page_view", at: "2026-12-08T01:00:00.000Z", source: "GOOGLE_ORGANIC" },
-    { ev: "page_view", at: "2026-12-08T02:00:00.000Z", source: "DIRECT_OR_UNKNOWN" },
-    { ev: "page_view", at: "2026-12-21T00:00:00.000Z", source: "GOOGLE_ORGANIC" }, // until is exclusive
-    { ev: "audit_start", at: "2026-12-08T03:00:00.000Z", source: "GOOGLE_ORGANIC" },
-    { ev: "audit_complete", at: "2026-12-08T03:05:00.000Z", source: "GOOGLE_ORGANIC" },
+test("report keeps stages apart, counts unknown attribution, drops test rows and scores the promise", () => {
+  const since = "2026-12-07T00:00:00.000Z", until = "2026-12-21T00:00:00.000Z";
+  const eventCounts = [
+    { ev: "page_view", source: "GOOGLE_ORGANIC", n: 3 },
+    { ev: "page_view", source: "DIRECT_OR_UNKNOWN", n: 2 },
+    { ev: "audit_start", source: "GOOGLE_ORGANIC", n: 1 },
+    { ev: "audit_complete", source: "GOOGLE_ORGANIC", n: 1 },
   ];
   const leads = [
     { message: audit, status: "AUDIT_DELIVERED", timestamp: "2026-12-11T17:00:00.000Z", audit_delivered_at: "2026-12-15T22:00:00.000Z", source: "GOOGLE_ORGANIC", notified: 1 }, // due 12-15: met
@@ -181,37 +248,82 @@ test("report keeps stages apart, counts unknown attribution, and scores the prom
     { message: audit, status: "NEW", timestamp: "2026-12-18T17:00:00.000Z", source: "GOOGLE_ORGANIC", notified: 1 }, // due 12-22: not yet due
     { message: audit, status: "NEW", timestamp: "2026-12-08T17:00:00.000Z", source: "GOOGLE_ORGANIC", notified: 1 }, // before lifecycle: unrecorded
     { message: null, status: "QUALIFIED", timestamp: "2026-12-09T17:00:00.000Z", qualified_at: "2026-12-10T17:00:00.000Z", kind: "BOOKING_SCHEDULED", source: "OTHER_REFERRER", notified: 1 },
+    { message: audit, status: "TEST", timestamp: "2026-12-12T17:00:00.000Z", source: "NOTIFY_TEST", notified: 0 }, // deploy proof
+    { message: audit, status: "NEW", timestamp: "2026-12-12T18:00:00.000Z", source: "NOTIFY_TEST", notified: 0 }, // deploy proof, status not yet set
+    { message: audit, status: "NEW", timestamp: "2026-12-21T00:00:00.000Z", source: "GOOGLE_ORGANIC", notified: 1 }, // until is exclusive
   ];
-  const r = funnelReport({ events, leads, since, until, now, lifecycleSince: "2026-12-10T00:00:00.000Z" });
-  assert.equal(r.events.page_view, 2);
-  assert.equal(r.events.page_view_unknown_source, 1);
-  assert.deepEqual(r.events.page_view_by_source, { GOOGLE_ORGANIC: 1, DIRECT_OR_UNKNOWN: 1 });
+  const r = funnelReport({ eventCounts, leads, since, until, now: NOW, lifecycleSince: "2026-12-10T00:00:00.000Z" });
+  assert.equal(r.events.page_view, 5);
+  assert.equal(r.events.page_view_unknown_source, 2);
+  assert.deepEqual(r.events.page_view_by_source, { GOOGLE_ORGANIC: 3, DIRECT_OR_UNKNOWN: 2 });
   assert.equal(r.events.audit_start, 1);
-  assert.deepEqual(r.leads, { stored: 6, unknown_source: 1, bookings: 1, audit_requests: 5, audit_delivered: 2, qualified: 1, disqualified: 0, unnotified: 1 });
+  assert.deepEqual(r.leads, { stored: 6, test_rows_excluded: 2, unknown_source: 1, bookings: 1, audit_requests: 5, audit_delivered: 2, qualified: 1, disqualified: 0, unnotified: 1 });
   assert.deepEqual(r.sla_2_business_days, { met: 1, late: 1, overdue_open: 1, open_not_due: 1, unrecorded: 1 });
+  /* No lifecycle start: nothing undelivered is called overdue. */
+  const r2 = funnelReport({ eventCounts, leads, since, until, now: NOW, lifecycleSince: null });
+  assert.deepEqual(r2.sla_2_business_days, { met: 1, late: 1, overdue_open: 0, open_not_due: 0, unrecorded: 3 });
   assert.deepEqual(r.not_instrumented, ["receipt", "affiliate", "maintenance"]);
 });
 
-test("report tool reads no message text and says UNMEASURED before the migration", async () => {
-  const { add, io } = db();
+test("report tool: SELECT only, counts in SQL, no message or contact text, window until-exclusive", async () => {
+  const { d, add, io } = db();
   add({ message: audit, timestamp: "2026-12-11T17:00:00.000Z" });
+  const ev = d.raw.prepare("INSERT INTO events (ev, at, source, evidence) VALUES (?, ?, ?, ?)");
+  ev.run("page_view", "2026-12-08T01:00:00.000Z", "GOOGLE_ORGANIC", "OBSERVED");
+  ev.run("page_view", "2026-12-08T02:00:00.000Z", "GOOGLE_ORGANIC", "OBSERVED");
+  ev.run("page_view", "2026-12-21T00:00:00.000Z", "GOOGLE_ORGANIC", "OBSERVED");
   const seen = [];
   const spy = { async query(sql) { seen.push(sql); return io.query(sql); }, exec: io.exec };
   const o = quiet();
-  assert.equal(await funnel(["--since", "2026-12-07", "--until", "2026-12-21", "--json"], spy, o.out, "2026-12-18T20:00:00.000Z"), 0);
-  const r = JSON.parse(o.lines.join("\n"));
+  assert.equal(await funnel(["--since", "2026-12-07", "--until", "2026-12-21", "--lifecycle-since", "2026-12-10T00:00:00.000Z", "--json"], spy, o.out, NOW), 0);
+  const r = JSON.parse(o.text());
+  assert.equal(r.events.page_view, 2);
   assert.equal(r.leads.audit_requests, 1);
   assert.equal(r.lifecycle_columns, "present");
   for (const sql of seen) {
-    assert.doesNotMatch(sql.replace(/substr\(coalesce\(message[^)]*\)[^)]*\)/, ""), /\bmessage\b|\bcontact\b/, sql);
     assert.match(sql.trim(), /^SELECT\b/i);
+    assert.doesNotMatch(sql.replace(/substr\(coalesce\(message, ''\)[^)]*\)/, ""), /\bmessage\b|\bcontact\b/, sql);
   }
-  /* A production database without 0004: the lifecycle columns do not exist. */
-  const old = { async query(sql) { if (/audit_delivered_at/.test(sql)) throw new Error("D1_ERROR: no such column: audit_delivered_at"); return io.query(sql); } };
+});
+
+test("report tool takes the delivery start from 0004's own record, and refuses without one", async () => {
+  const { d, add, io } = db();
+  add({ message: audit, timestamp: "2026-12-11T17:00:00.000Z" });
+  d.raw.prepare("UPDATE schema_events SET applied_at = '2026-12-12T00:00:00.000Z'").run();
+  const o = quiet();
+  assert.equal(await funnel(["--since", "2026-12-07", "--until", "2026-12-21", "--json"], io, o.out, NOW), 0);
+  const r = JSON.parse(o.text());
+  assert.equal(r.lifecycle_since, "2026-12-12T00:00:00.000Z");
+  assert.equal(r.sla_2_business_days.unrecorded, 1); // stored before 0004 landed
+  assert.equal(r.sla_2_business_days.overdue_open, 0);
+  d.raw.exec("DELETE FROM schema_events");
   const o2 = quiet();
-  assert.equal(await funnel(["--since", "2026-12-07", "--until", "2026-12-21", "--json"], old, o2.out, "2026-12-18T20:00:00.000Z"), 0);
-  const r2 = JSON.parse(o2.lines.join("\n"));
-  assert.match(r2.lifecycle_columns, /UNMEASURED/);
-  assert.equal(r2.sla_2_business_days.unrecorded, 1);
-  assert.equal(r2.sla_2_business_days.overdue_open, 0);
+  assert.equal(await funnel(["--since", "2026-12-07", "--until", "2026-12-21"], io, o2.out, NOW), 1);
+  assert.match(o2.text(), /REFUSED/);
+});
+
+test("before 0004 the report says UNMEASURED, using the error shape wrangler really prints", async () => {
+  const { add, io } = db();
+  add({ message: audit, timestamp: "2026-12-11T17:00:00.000Z" });
+  /* Measured 2026-12-12: wrangler --json prints the failure as JSON on stdout and exits 1. */
+  const old = {
+    async query(sql) {
+      if (/audit_delivered_at|schema_events/.test(sql)) {
+        const e = new Error("Command failed: npx --yes wrangler d1 execute fowned-leads --remote --json --command ...");
+        e.stdout = JSON.stringify({ error: { text: "A request to the Cloudflare API failed.", notes: [{ text: "no such column: audit_delivered_at at offset 7: SQLITE_ERROR [code: 7500]" }] } });
+        e.stderr = "";
+        throw e;
+      }
+      return io.query(sql);
+    },
+  };
+  const o = quiet();
+  assert.equal(await funnel(["--since", "2026-12-07", "--until", "2026-12-21", "--json"], old, o.out, NOW), 0);
+  const r = JSON.parse(o.text());
+  assert.match(r.lifecycle_columns, /UNMEASURED/);
+  assert.equal(r.sla_2_business_days.unrecorded, 1);
+  assert.equal(r.sla_2_business_days.overdue_open, 0);
+  /* Any other failure is not swallowed. */
+  const broken = { async query() { const e = new Error("network down"); e.stdout = ""; throw e; } };
+  await assert.rejects(funnel(["--since", "2026-12-07", "--until", "2026-12-21"], broken, () => {}, NOW), /network down/);
 });

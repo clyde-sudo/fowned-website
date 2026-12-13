@@ -8,7 +8,7 @@ import { execFileSync } from "node:child_process";
 
 const run = (args) =>
   execFileSync("npx", ["--yes", "wrangler", "d1", "execute", "fowned-leads", "--remote", "--json", ...args], {
-    encoding: "utf8", stdio: ["ignore", "pipe", "pipe"],
+    encoding: "utf8", stdio: ["ignore", "pipe", "pipe"], maxBuffer: 64 * 1024 * 1024,
   });
 
 const results = (out) => {
