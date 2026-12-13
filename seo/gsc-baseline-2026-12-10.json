@@ -1,5 +1,5 @@
 {
- "captured": "2026-12-13",
+ "captured": "2026-12-12",
  "property": "sc-domain:fowned.live",
  "window": {
   "start": "2026-11-13",
@@ -197,15 +197,15 @@
   {
    "id": "pr25-chatgpt-tracking-spoke-d28",
    "pre_registered": "by day 28 this URL is the page shown for 'chatgpt tracking' at position 30 or better",
-   "result": "position 53.3 on 459 impressions; the lead-tracking guide is still also shown (321, 63)",
+   "result": "28-day average position 53.3 on 459 impressions (2026-11-13..12-10, roughly days 2 to 29). The pre-registration named a point at day 28; Search Console gives averages, so this is the closest available read. The 'page shown for' half was met (459 impressions against 321 on the lead guide); the 'position 30 or better' half was not. The 'indexed by day 14' half was never read.",
    "verdict": "miss",
-   "note": "Shipped in production 324c78a (merged 2026-11-11); never registered as a checkpoint, read late on 2026-12-13. Head term quarantined in seo/query-registry.json."
+   "note": "Merged 2026-11-11 and deployed (324c78a); never registered as a checkpoint, read late on 2026-12-12. Head term quarantined in seo/query-registry.json."
   },
   {
    "id": "geo-hub-discovery-fix-2026-10-02",
-   "pre_registered": "cluster queries move off the vs-guide (reads 10-30, 11-27; not in the checkpoint ledger)",
-   "result": "'geo for local business(es)' still lands mostly on the vs-guide (73 and 38 impressions) at positions 65 to 76; page 29 shows at 76 to 78",
-   "verdict": "miss",
+   "pre_registered": "cluster queries move off the vs-guide onto page 29; reads 10-30 and 11-27 (source: PR #17 hold note and page 29's header comment; no checkpoint row exists)",
+   "result": "'does my business need geo' did move: page 29 106 impressions (50.6), no vs-guide row. 'geo for local business(es)' did not: the vs-guide still leads (73 and 38 impressions) at positions 65 to 76, page 29 at 76 to 78.",
+   "verdict": "partial",
    "note": "Registry assigns the family to page 29; the vs-guide keeps the comparison only."
   },
   {
@@ -215,5 +215,7 @@
    "verdict": "inconclusive",
    "note": "No hit was pre-registered, so there is nothing to pass or fail. Recorded answers on the page were 0 at publish; the mandate requires that research be finished before any Observatory."
   }
- ]
+ ],
+ "dates": "Pacific time (Search Console's zone).",
+ "raw_rows": "seo/gsc-query-page-2026-11-13_2026-12-10.json (query and page rows; page totals here are page-dimension rows from the same window)"
 }
