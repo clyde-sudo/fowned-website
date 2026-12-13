@@ -9,8 +9,11 @@
  */
 import { execFileSync } from "node:child_process";
 
-const exec = (where, args) =>
-  execFileSync("npx", ["--yes", "wrangler", "d1", "execute", "fowned-leads", ...where, "--json", ...args], {
+/** Local mode is pinned to the wrangler version its output was measured on. */
+export const WRANGLER = "wrangler@4.40.2";
+
+const exec = (where, args, pkg = "wrangler") =>
+  execFileSync("npx", ["--yes", pkg, "d1", "execute", "fowned-leads", ...where, "--json", ...args], {
     encoding: "utf8", stdio: ["ignore", "pipe", "pipe"], maxBuffer: 64 * 1024 * 1024,
   });
 const run = (args) => exec(["--remote"], args);
@@ -35,7 +38,7 @@ export const unquoteNulls = (rows) =>
 /** A local copy kept in `dir`, the same state `wrangler pages dev --persist-to dir` uses. */
 export const local = (dir) => {
   if (!dir) throw new Error("local D1 needs a persist directory");
-  const go = (args) => unquoteNulls(results(exec(["--local", "--persist-to", dir], args)));
+  const go = (args) => unquoteNulls(results(exec(["--local", "--persist-to", dir], args, WRANGLER)));
   return {
     async query(sql) { return go(["--command", sql]); },
     async exec(sql) { return go(["--command", sql]); },
@@ -47,6 +50,8 @@ export const local = (dir) => {
  * run against production can never be mistaken for a rehearsal. */
 export const chosen = (env = process.env, err = (s) => process.stderr.write(s + "\n")) => {
   const dir = env.FOWNED_D1_LOCAL_PERSIST;
+  /* Set but empty (an unset shell variable expanded) must never fall through to production. */
+  if (dir !== undefined && !dir.trim()) throw new Error("FOWNED_D1_LOCAL_PERSIST is set but empty; refusing, because empty would mean PRODUCTION");
   err(dir ? `database: LOCAL copy in ${dir}` : "database: PRODUCTION fowned-leads (remote)");
   return dir ? local(dir) : remote;
 };

@@ -324,10 +324,20 @@ It ends with `PREVIEW E2E PASS` or a list of failures. `--keep` keeps the temp f
 
 Production is never touched:
 - the run stops unless the dev server reports the D1 binding as local;
-- it refuses to start while `.dev.vars` or `.env` exists, because that is where email, Slack and Turnstile secrets live;
-- GA4 loads only on fowned.live;
-- every request to a host other than 127.0.0.1 is blocked and listed.
+- wrangler is pinned to 4.40.2.
+
+No email, Slack message or Turnstile check goes out. The server sends those itself, so blocking the browser cannot stop them. Instead:
+- the run refuses to start while any `.env*` or `.dev.vars*` file exists;
+- it starts wrangler with dotenv and process-environment loading off, and with the secret names removed;
+- it stops if wrangler reports any vars;
+- it fails unless both fixture leads stayed unnotified.
+
+GA4 loads only on fowned.live.
+
+From the browser, every request to a host other than 127.0.0.1 is blocked and listed. Wrangler's own traffic (its download and telemetry) is not intercepted.
+
+Ctrl-C cleans up the processes and the temp folder, and exits 130.
 
 Not covered: `booking_scheduled` needs Calendly's own message, so `tests/booking.test.mjs` covers it.
 
-To rehearse `tools/lead-status.mjs` or `tools/funnel-report.mjs` against a kept copy, set `FOWNED_D1_LOCAL_PERSIST=<kept folder>/d1`. Each tool names its database on stderr. Without that variable it is PRODUCTION.
+To rehearse `tools/lead-status.mjs` or `tools/funnel-report.mjs` against a kept copy, set `FOWNED_D1_LOCAL_PERSIST=<kept folder>/d1`. Each tool names its database on stderr. Without that variable it is PRODUCTION. A variable that is set but empty is refused.

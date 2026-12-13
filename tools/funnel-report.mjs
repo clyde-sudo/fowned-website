@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 /**
- * Read-only funnel and delivery-promise report from the production D1. It
+ * Read-only funnel and delivery-promise report from the production D1, or from
+ * the local copy named by FOWNED_D1_LOCAL_PERSIST (see tools/d1.mjs). It
  * only runs SELECTs, counts events inside SQL, and reads the audit-request
  * marker inside SQL, so no message text or contact detail leaves the database.
  *

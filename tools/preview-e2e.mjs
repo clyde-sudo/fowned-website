@@ -17,11 +17,19 @@
  *   - production D1: wrangler runs with --local and a temp --persist-to only,
  *     and the run stops if the dev server reports the binding as anything but
  *     local;
- *   - email, Slack and Turnstile: they need secrets from .dev.vars, and the run
- *     refuses to start if that file (or .env) exists;
- *   - GA4: it loads only on fowned.live (tests/analytics-host.test.mjs), and
- *     every request the browser makes to a host other than 127.0.0.1 is
- *     blocked and listed.
+ *   - email, Slack and Turnstile: the server sends those itself, so a browser
+ *     block cannot stop them; they need secrets, and secrets cannot reach the
+ *     dev server: the run refuses while any .env* or .dev.vars* file exists,
+ *     starts wrangler with dotenv and process-env loading off and with the
+ *     secret names removed from its environment, stops if wrangler reports any
+ *     vars, and fails unless both fixture leads stayed unnotified;
+ *   - GA4: it loads only on fowned.live (tests/analytics-host.test.mjs);
+ *   - other hosts, from the browser: every browser request to a host other
+ *     than 127.0.0.1 is blocked and listed. Wrangler's own traffic (its
+ *     download, its telemetry) is not intercepted.
+ *
+ * Ctrl-C or a kill cleans up the same as a normal end, and a Chrome that dies
+ * mid-run fails the run instead of hanging it.
  *
  * Needs Node 22 (built-in WebSocket) and a Chrome or Chromium binary (CHROME
  * env, else the usual macOS and Homebrew paths). No npm packages.
@@ -30,7 +38,7 @@ import { spawn, spawnSync } from "node:child_process";
 import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { local } from "./d1.mjs";
+import { local, WRANGLER } from "./d1.mjs";
 import { main as leadStatus } from "./lead-status.mjs";
 import { main as funnelReport } from "./funnel-report.mjs";
 
@@ -47,13 +55,25 @@ const CHROMES = [
   "/usr/bin/google-chrome",
 ].filter(Boolean);
 
-/** The smallest Chrome DevTools Protocol client this check needs. */
+/* Names the server reads secrets from (functions/api/lead.js). */
+const SECRET_NAMES = ["RESEND_API_KEY", "LEAD_NOTIFY_FROM", "LEAD_NOTIFY_TO", "SLACK_WEBHOOK_URL", "SLACK_NOTIFY_MENTIONS", "TURNSTILE_SECRET_KEY"];
+
+/** Files wrangler pages dev may load vars from. */
+export const secretFiles = (names) => names.filter((f) => /^\.(env|dev\.vars)(\.|$)/.test(f));
+
+/** The smallest Chrome DevTools Protocol client this check needs. A closed
+ * socket or a call that never answers fails, so a dead Chrome cannot hang it. */
+const CALL_MS = 20000;
 class Cdp {
   constructor(url) {
     this.ws = new WebSocket(url);
     this.n = 0;
     this.wait = new Map();
     this.handlers = [];
+    this.ws.onclose = () => {
+      for (const { ko } of this.wait.values()) ko(new Error("Chrome connection closed"));
+      this.wait.clear();
+    };
     this.ws.onmessage = (m) => {
       const d = JSON.parse(m.data);
       if (d.id && this.wait.has(d.id)) {
@@ -66,8 +86,12 @@ class Cdp {
   open() { return new Promise((ok, ko) => { this.ws.onopen = ok; this.ws.onerror = ko; }); }
   send(method, params = {}, sessionId) {
     const id = ++this.n;
+    if (this.ws.readyState !== WebSocket.OPEN) return Promise.reject(new Error("Chrome connection closed"));
     this.ws.send(JSON.stringify({ id, method, params, ...(sessionId ? { sessionId } : {}) }));
-    return new Promise((ok, ko) => this.wait.set(id, { ok, ko }));
+    return new Promise((ok, ko) => {
+      const timer = setTimeout(() => { this.wait.delete(id); ko(new Error(`${method} got no answer in ${CALL_MS} ms`)); }, CALL_MS);
+      this.wait.set(id, { ok: (v) => { clearTimeout(timer); ok(v); }, ko: (e) => { clearTimeout(timer); ko(e); } });
+    });
   }
   on(h) { this.handlers.push(h); }
   close() { try { this.ws.close(); } catch { /* already gone */ } }
@@ -76,7 +100,7 @@ class Cdp {
 async function until(fn, ms, what) {
   const end = Date.now() + ms;
   for (;;) {
-    const v = await fn().catch(() => null);
+    const v = await Promise.race([fn(), sleep(5000).then(() => null)]).catch(() => null);
     if (v) return v;
     if (Date.now() > end) throw new Error(`timed out waiting for ${what}`);
     await sleep(250);
@@ -84,11 +108,10 @@ async function until(fn, ms, what) {
 }
 
 export async function run() {
-  for (const f of [".dev.vars", ".env"]) {
-    if (existsSync(join(root, f))) {
-      log(`REFUSED: ${f} exists, and wrangler pages dev would load its secrets (email, Slack, Turnstile). Move it aside for this run.`);
-      return 2;
-    }
+  const found = secretFiles(readdirSync(root));
+  if (found.length) {
+    log(`REFUSED: ${found.join(", ")} exists, and wrangler pages dev may load secrets from it (email, Slack, Turnstile). Move it aside for this run.`);
+    return 2;
   }
   const chrome = CHROMES.find((p) => existsSync(p));
   if (!chrome) { log("REFUSED: no Chrome or Chromium found; set CHROME=<path>"); return 2; }
@@ -100,6 +123,20 @@ export async function run() {
   const results = [];
   const check = (name, ok, detail = "") => { results.push({ name, ok: Boolean(ok), detail }); };
   let cdp;
+  /* One cleanup, shared: a signal and the normal end both wait on the same
+   * promise, so neither exits before the processes and temp folder are gone. */
+  let cleaning = null;
+  let interrupted = null;
+  const cleanup = () => (cleaning ??= (async () => {
+    cdp?.close();
+    for (const p of procs) { try { process.kill(-p.pid, "SIGTERM"); } catch { /* already exited */ } }
+    await sleep(500);
+    for (const p of procs) { try { process.kill(-p.pid, "SIGKILL"); } catch { /* already exited */ } }
+    if (keep) log(`kept: ${tmp}`); else rmSync(tmp, { recursive: true, force: true });
+  })());
+  const onSignal = (sig) => { interrupted = sig; log(`stopped by ${sig}; cleaning up`); cleanup().then(() => process.exit(130)); };
+  process.once("SIGINT", onSignal);
+  process.once("SIGTERM", onSignal);
   try {
     /* 1. Build and a fresh local database. */
     const b = spawnSync(process.execPath, ["build.mjs"], { cwd: root, env: { ...process.env, BUILD_OUT: dist }, encoding: "utf8" });
@@ -109,8 +146,10 @@ export async function run() {
     /* 2. The dev server on a free port, its D1 binding proven local. */
     const port = 20000 + Math.floor(Math.random() * 20000);
     let devOut = "";
-    const dev = spawn("npx", ["--yes", "wrangler", "pages", "dev", dist, "--persist-to", state, "--port", String(port), "--ip", "127.0.0.1"],
-      { cwd: root, stdio: ["ignore", "pipe", "pipe"], detached: true });
+    const devEnv = { ...process.env, CLOUDFLARE_LOAD_DEV_VARS_FROM_DOT_ENV: "false", CLOUDFLARE_INCLUDE_PROCESS_ENV: "false" };
+    for (const k of SECRET_NAMES) delete devEnv[k];
+    const dev = spawn("npx", ["--yes", WRANGLER, "pages", "dev", dist, "--persist-to", state, "--port", String(port), "--ip", "127.0.0.1"],
+      { cwd: root, env: devEnv, stdio: ["ignore", "pipe", "pipe"], detached: true });
     procs.push(dev);
     dev.stdout.on("data", (d) => { devOut += d; });
     dev.stderr.on("data", (d) => { devOut += d; });
@@ -119,6 +158,9 @@ export async function run() {
     const binding = devOut.split("\n").find((l) => l.includes("fowned_leads")) || "";
     if (!/\blocal\b/.test(binding) || /remote/i.test(binding)) throw new Error(`D1 binding is not local: "${binding.trim()}"`);
     check("dev server D1 binding is local", true, binding.trim().replace(/\s+/g, " "));
+    const varsLine = devOut.split("\n").find((l) => /Using vars defined in|Environment Variable|\b(RESEND|SLACK|TURNSTILE|LEAD_NOTIFY)_/.test(l));
+    if (varsLine) throw new Error(`the dev server loaded vars, so it could notify: "${varsLine.trim()}"`);
+    check("dev server loaded no vars or secrets", true);
 
     /* 3. Headless Chrome in its own empty profile. */
     const ch = spawn(chrome, ["--headless=new", "--remote-debugging-port=0", `--user-data-dir=${profile}`, "--no-first-run",
@@ -196,7 +238,7 @@ export async function run() {
     check("booking_click once", n("booking_click") === 1, `${n("booking_click")}`);
     check("no event carries the email or the fixture domain", !JSON.stringify(events).match(/@|e2e-fixture/), "");
 
-    const leads = await db.query("SELECT id, source, status, kind, landing_page, substr(message, 1, 19) = 'Free audit request.' AS audit_request FROM leads ORDER BY id");
+    const leads = await db.query("SELECT id, source, status, kind, landing_page, notified, substr(message, 1, 19) = 'Free audit request.' AS audit_request FROM leads ORDER BY id");
     check("two leads stored", leads.length === 2, `${leads.length}`);
     const auditLead = leads.find((l) => l.audit_request);
     check("audit lead: status NEW, source GOOGLE_ORGANIC", auditLead && auditLead.status === "NEW" && auditLead.source === "GOOGLE_ORGANIC",
@@ -204,6 +246,7 @@ export async function run() {
     const contactLead = leads.find((l) => !l.audit_request);
     check("consultation lead: status NEW, source GOOGLE_ORGANIC", contactLead && contactLead.status === "NEW" && contactLead.source === "GOOGLE_ORGANIC",
       JSON.stringify(contactLead || null));
+    check("no notification sent: both fixture leads unnotified", leads.length === 2 && leads.every((l) => !l.notified), JSON.stringify(leads.map((l) => l.notified)));
     check("no request to GA4 was even attempted", ![...blocked].some((h) => /google-analytics|googletagmanager/.test(h)), "");
     check("blocked outside hosts (listed, not reached)", true, [...blocked].sort().join(", ") || "none");
 
@@ -225,13 +268,12 @@ export async function run() {
   } catch (e) {
     check("run completed", false, e.message);
   } finally {
-    cdp?.close();
-    for (const p of procs) { try { process.kill(-p.pid, "SIGTERM"); } catch { /* already exited */ } }
-    await sleep(500);
-    for (const p of procs) { try { process.kill(-p.pid, "SIGKILL"); } catch { /* already exited */ } }
-    if (keep) log(`kept: ${tmp}`); else rmSync(tmp, { recursive: true, force: true });
+    await cleanup();
+    process.removeListener("SIGINT", onSignal);
+    process.removeListener("SIGTERM", onSignal);
   }
   for (const c of results) log(`${c.ok ? "PASS" : "FAIL"}  ${c.name}${c.detail ? `: ${c.detail}` : ""}`);
+  if (interrupted) { log(`PREVIEW E2E STOPPED by ${interrupted}; not a result`); return 130; }
   const failed = results.filter((c) => !c.ok).length;
   log(failed ? `PREVIEW E2E FAIL (${failed} of ${results.length})` : `PREVIEW E2E PASS (${results.length} checks)`);
   return failed ? 1 : 0;
