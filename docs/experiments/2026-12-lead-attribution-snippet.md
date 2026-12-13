@@ -29,7 +29,7 @@ Day-28 read, every outcome assigned (evaluated in this order):
 1. Inconclusive, no fair showing: under 100 impressions on the primary query, or average position worse than 10. Extend to day 90.
 2. Falsifier: 0 clicks on 150 or more impressions at position 10 or better. Roll back all four fields (see Rollback), record the outcome, and close the test: no day-90 read.
 3. Directional positive: 4 or more clicks and a click-through rate of 2.3% or more, at position 10 or better. Keep the change and confirm at day 90; not reported as a win until then.
-4. Everything else at 100 or more impressions and position 10 or better (0 clicks on 100 to 149 impressions, or 1 to 3 clicks): inconclusive. Keep the change and read again at day 90.
+4. Everything else at 100 or more impressions and position 10 or better (0 clicks on 100 to 149 impressions, 1 to 3 clicks, or 4 or more clicks below 2.3%): inconclusive. Keep the change and read again at day 90.
 
 Day-90 read (only if the test was not closed at day 28): confirmed if the click-through rate over days 1 to 90 is 2% or more on 300 or more impressions at position 10 or better; falsified if 0 or 1 click on 300 or more impressions at position 10 or better; otherwise inconclusive and closed as such.
 
@@ -39,7 +39,7 @@ Page-level clicks, GA4 organic sessions and `guide_track_leads` CTA events are r
 - Day 0 is the date of the first live HTTP 200 serving the new title (not merge).
 - Day-7 sanity: new title served live; note the first date Google shows the new title in results, if seen.
 - Day-28 decision window: GSC final data for days 1 to 28 after day 0, query equals the primary query, page equals this URL. Read on day 31 or later so the window is final. A second window starting from the first date the new title is seen in results may be reported beside it, never instead of it.
-- Day-90 window: days 1 to 90, final data, read on day 93 or later.
+- Day-90 window: GSC final data for days 1 to 90 after day 0, query equals the primary query, page equals this URL. Read on day 93 or later.
 
 ## Confounds
 - PR #28 also edits this page (FAQ "why did my AI referrals go down" answer and one referrer section). If both ship in the same deploy, record it; neither touches title, description, hero or CTA.
