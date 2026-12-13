@@ -49,6 +49,9 @@ export const local = (dir) => {
 /** The database a tool run from the command line uses, named on stderr so a
  * run against production can never be mistaken for a rehearsal. */
 export const chosen = (env = process.env, err = (s) => process.stderr.write(s + "\n")) => {
+  /* A misspelled name would silently mean production: refuse any other FOWNED_D1* name. */
+  const stray = Object.keys(env).filter((k) => /^FOWNED_D1/i.test(k) && k !== "FOWNED_D1_LOCAL_PERSIST");
+  if (stray.length) throw new Error(`unknown variable ${stray.join(", ")}; the only one is FOWNED_D1_LOCAL_PERSIST. Refusing, because an ignored name would mean PRODUCTION`);
   const dir = env.FOWNED_D1_LOCAL_PERSIST;
   /* Set but empty (an unset shell variable expanded) must never fall through to production. */
   if (dir !== undefined && !dir.trim()) throw new Error("FOWNED_D1_LOCAL_PERSIST is set but empty; refusing, because empty would mean PRODUCTION");

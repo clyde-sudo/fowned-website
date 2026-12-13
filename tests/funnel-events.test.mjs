@@ -85,3 +85,25 @@ test("the rehearsal refuses every file wrangler could load vars from", async () 
   assert.deepEqual(secretFiles([".env", ".env.local", ".env.production", ".dev.vars", ".dev.vars.staging", ".envrc", ".gitignore", "env.md", "dev.vars"]),
     [".env", ".env.local", ".env.production", ".dev.vars", ".dev.vars.staging"]);
 });
+
+test("a misspelled FOWNED_D1 variable is refused, never read as production", async () => {
+  const { chosen } = await import("../tools/d1.mjs");
+  assert.throws(() => chosen({ FOWNED_D1_LOCAL_PRESIST: "/tmp/x" }, () => {}), /unknown variable FOWNED_D1_LOCAL_PRESIST/);
+  assert.throws(() => chosen({ fowned_d1_local_persist: "/tmp/x" }, () => {}), /unknown variable/);
+});
+
+test("command-line entry works from a path with a space", async () => {
+  const { mkdtempSync, cpSync, rmSync } = await import("node:fs");
+  const { tmpdir } = await import("node:os");
+  const { spawnSync } = await import("node:child_process");
+  const dir = mkdtempSync(join(tmpdir(), "fowned main check "));
+  try {
+    cpSync(join(root, "tools"), join(dir, "tools"), { recursive: true });
+    cpSync(join(root, "src"), join(dir, "src"), { recursive: true });
+    cpSync(join(root, "functions"), join(dir, "functions"), { recursive: true });
+    /* Bad flags exit 2 with usage, before any database is touched. */
+    const r = spawnSync(process.execPath, [join(dir, "tools", "funnel-report.mjs"), "--bogus"], { encoding: "utf8", env: { PATH: process.env.PATH, FOWNED_D1_LOCAL_PERSIST: join(dir, "d1") } });
+    assert.equal(r.status, 2, r.stdout + r.stderr);
+    assert.match(r.stdout, /usage/);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});

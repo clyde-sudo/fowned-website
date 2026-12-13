@@ -24,6 +24,8 @@
  * Cloudflare setting changes without any deploy.
  */
 
+import { pathToFileURL } from "node:url";
+import { realpathSync } from "node:fs";
 import { execFile } from "node:child_process";
 
 // Crawlers that decide whether Fowned is found, cited or known: search
@@ -158,7 +160,9 @@ export async function checkHost(host, { crawlers = CRAWLERS, fetchImpl = fetch, 
   return rows;
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+/* Resolved paths: a space (%20) or a symlink such as macOS /tmp must not
+ * make the entry check false and exit 0 with nothing run. */
+if (process.argv[1] && import.meta.url === pathToFileURL(realpathSync(process.argv[1])).href) {
   const hosts = process.argv.slice(2).length ? process.argv.slice(2) : ["fowned.live"];
   let bad = 0;
   let unknown = 0;

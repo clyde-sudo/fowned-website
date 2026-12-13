@@ -12,6 +12,8 @@
  * If a run is cut off, run the same command again with the same --at: it
  * writes only what is missing.
  */
+import { pathToFileURL } from "node:url";
+import { realpathSync } from "node:fs";
 import { planTransition, STAMP, AUDIT_REQUEST_SQL } from "../src/lifecycle.mjs";
 
 const USAGE = "usage: lead-status.mjs <lead id> <AUDIT_DELIVERED|QUALIFIED|DISQUALIFIED> --by <CHUDI|CLYDE|PHOENIX> [--note text] [--at ISO] [--apply]";
@@ -65,7 +67,9 @@ export async function main(argv, d1, out = console.log, now = new Date().toISOSt
   return 0;
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+/* Resolved paths: a space (%20) or a symlink such as macOS /tmp must not
+ * make the entry check false and exit 0 with nothing run. */
+if (process.argv[1] && import.meta.url === pathToFileURL(realpathSync(process.argv[1])).href) {
   const { chosen } = await import("./d1.mjs");
   process.exit(await main(process.argv.slice(2), chosen()));
 }
