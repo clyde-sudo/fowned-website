@@ -27,11 +27,11 @@ Power note: 0 clicks on 171 baseline impressions only bounds the true click-thro
 
 Day-28 read, every outcome assigned (evaluated in this order):
 1. Inconclusive, no fair showing: under 100 impressions on the primary query, or average position worse than 10. Extend to day 90.
-2. Falsifier: 0 clicks on 150 or more impressions at position 10 or better. Revert the title and description (see Rollback) and record the outcome.
-3. Directional positive: 4 or more clicks (about 2.3% or more of 171) at position 10 or better. Keep the change and confirm at day 90; not reported as a win until then.
+2. Falsifier: 0 clicks on 150 or more impressions at position 10 or better. Roll back all four fields (see Rollback), record the outcome, and close the test: no day-90 read.
+3. Directional positive: 4 or more clicks and a click-through rate of 2.3% or more, at position 10 or better. Keep the change and confirm at day 90; not reported as a win until then.
 4. Everything else at 100 or more impressions and position 10 or better (0 clicks on 100 to 149 impressions, or 1 to 3 clicks): inconclusive. Keep the change and read again at day 90.
 
-Day-90 read: confirmed if the click-through rate over days 1 to 90 is 2% or more on 300 or more impressions at position 10 or better; falsified if 0 or 1 click on 300 or more impressions at position 10 or better; otherwise inconclusive and closed as such.
+Day-90 read (only if the test was not closed at day 28): confirmed if the click-through rate over days 1 to 90 is 2% or more on 300 or more impressions at position 10 or better; falsified if 0 or 1 click on 300 or more impressions at position 10 or better; otherwise inconclusive and closed as such.
 
 Page-level clicks, GA4 organic sessions and `guide_track_leads` CTA events are read separately; a CTA event is not a lead and a lead is not cash.
 
@@ -44,7 +44,7 @@ Page-level clicks, GA4 organic sessions and `guide_track_leads` CTA events are r
 ## Confounds
 - PR #28 also edits this page (FAQ "why did my AI referrals go down" answer and one referrer section). If both ship in the same deploy, record it; neither touches title, description, hero or CTA.
 - Google core update began 2026-11-10. Seasonality in December.
-- 0 clicks across the whole page at baseline: any single click is noise until the day-28 threshold is met.
+- 0 clicks across the whole page at baseline: single clicks are noise, and even a day-28 directional positive is not a result until day 90 confirms it.
 
 ## Rollback
 Restore title, description, hero sub-paragraph and CTA in src/pages/27-guide-track-leads-from-chatgpt.mjs to the "Before" column above (that file only), and add an outcome row below. Keep this file as the record.
