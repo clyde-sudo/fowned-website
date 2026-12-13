@@ -34,20 +34,23 @@
  * Needs Node 22 (built-in WebSocket) and a Chrome or Chromium binary (CHROME
  * env, else the usual macOS and Homebrew paths). No npm packages.
  */
-import { pathToFileURL } from "node:url";
-import { realpathSync } from "node:fs";
+import { isEntry } from "./is-entry.mjs";
+import { fileURLToPath } from "node:url";
 import { spawn, spawnSync } from "node:child_process";
-import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { local, WRANGLER } from "./d1.mjs";
 import { main as leadStatus } from "./lead-status.mjs";
 import { main as funnelReport } from "./funnel-report.mjs";
 
-const root = new URL("..", import.meta.url).pathname;
+const root = fileURLToPath(new URL("..", import.meta.url));
 const keep = process.argv.includes("--keep");
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-const log = (s) => process.stdout.write(s + "\n");
+/* writeSync on fd 1, never process.stdout: after a real hangup the first
+ * process.stdout write reopens the vanished terminal and blocks forever, while
+ * writeSync just fails (EIO), which is caught. */
+const log = (s) => { try { writeSync(1, s + "\n"); } catch { /* terminal gone */ } };
 
 const CHROMES = [
   process.env.CHROME,
@@ -139,8 +142,9 @@ export async function run() {
   const onSignal = (sig) => {
     if (interrupted) return;
     interrupted = sig;
+    const done = cleanup(); /* cleanup starts before anything is written */
     log(`stopped by ${sig}; cleaning up`);
-    cleanup().then(() => process.exit(130));
+    done.then(() => process.exit(130));
   };
   /* process.on, not once: a second signal during cleanup is absorbed by the
    * same shared cleanup instead of killing Node before the folder is gone.
@@ -295,6 +299,4 @@ export async function run() {
   return failed ? 1 : 0;
 }
 
-/* Resolved paths: a space (%20) or a symlink such as macOS /tmp must not
- * make the entry check false and exit 0 with nothing run. */
-if (process.argv[1] && import.meta.url === pathToFileURL(realpathSync(process.argv[1])).href) process.exit(await run());
+if (isEntry(import.meta.url)) process.exit(await run());

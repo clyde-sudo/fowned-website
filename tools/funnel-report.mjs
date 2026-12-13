@@ -11,8 +11,7 @@
  * row), or from --lifecycle-since if given. Before 0004 the report still runs
  * and says delivery is UNMEASURED.
  */
-import { pathToFileURL } from "node:url";
-import { realpathSync } from "node:fs";
+import { isEntry } from "./is-entry.mjs";
 import { funnelReport, lit, AUDIT_REQUEST_SQL, validIso } from "../src/lifecycle.mjs";
 
 const day = (s) => (/^\d{4}-\d{2}-\d{2}$/.test(s || "") ? `${s}T00:00:00.000Z` : null);
@@ -67,9 +66,7 @@ export async function main(argv, d1, out = console.log, now = new Date().toISOSt
   return 0;
 }
 
-/* Resolved paths: a space (%20) or a symlink such as macOS /tmp must not
- * make the entry check false and exit 0 with nothing run. */
-if (process.argv[1] && import.meta.url === pathToFileURL(realpathSync(process.argv[1])).href) {
+if (isEntry(import.meta.url)) {
   const { chosen } = await import("./d1.mjs");
   process.exit(await main(process.argv.slice(2), chosen()));
 }

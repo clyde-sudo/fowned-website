@@ -49,8 +49,11 @@ export const local = (dir) => {
 /** The database a tool run from the command line uses, named on stderr so a
  * run against production can never be mistaken for a rehearsal. */
 export const chosen = (env = process.env, err = (s) => process.stderr.write(s + "\n")) => {
-  /* A misspelled name would silently mean production: refuse any other FOWNED_D1* name. */
-  const stray = Object.keys(env).filter((k) => /^FOWNED_D1/i.test(k) && k !== "FOWNED_D1_LOCAL_PERSIST");
+  /* A near-miss name would silently mean production. Refuse anything that looks
+   * like an attempt at it: any FOWNED_* name, or any name with D1 and PERSIST or
+   * LOCAL in it. Nothing else in this repo reads a FOWNED_* variable. */
+  const stray = Object.keys(env).filter((k) => k !== "FOWNED_D1_LOCAL_PERSIST"
+    && (/^FOWNED_/i.test(k) || (/D1/i.test(k) && /PERSIST|LOCAL/i.test(k))));
   if (stray.length) throw new Error(`unknown variable ${stray.join(", ")}; the only one is FOWNED_D1_LOCAL_PERSIST. Refusing, because an ignored name would mean PRODUCTION`);
   const dir = env.FOWNED_D1_LOCAL_PERSIST;
   /* Set but empty (an unset shell variable expanded) must never fall through to production. */

@@ -8,9 +8,10 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { SENT, NEVER_SENT } from "../src/lifecycle.mjs";
 
-const root = new URL("..", import.meta.url).pathname;
+const root = fileURLToPath(new URL("..", import.meta.url));
 
 const serverList = () => {
   const src = readFileSync(join(root, "functions/api/event.js"), "utf8");
@@ -106,4 +107,32 @@ test("command-line entry works from a path with a space", async () => {
     assert.equal(r.status, 2, r.stdout + r.stderr);
     assert.match(r.stdout, /usage/);
   } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+test("isEntry: true for the started script through a space or a symlink, false (never a throw) otherwise", async () => {
+  const { isEntry } = await import("../tools/is-entry.mjs");
+  const { mkdtempSync, writeFileSync, symlinkSync, rmSync } = await import("node:fs");
+  const { tmpdir } = await import("node:os");
+  const { pathToFileURL } = await import("node:url");
+  const dir = mkdtempSync(join(tmpdir(), "entry check "));
+  try {
+    const file = join(dir, "tool.mjs");
+    writeFileSync(file, "");
+    symlinkSync(dir, join(dir, "link"));
+    const { realpathSync } = await import("node:fs");
+    const url = pathToFileURL(realpathSync(file)).href;
+    assert.equal(isEntry(url, file), true);
+    assert.equal(isEntry(url, join(dir, "link", "tool.mjs")), true);
+    assert.equal(isEntry(url, join(dir, "missing.mjs")), false);
+    assert.equal(isEntry(url, undefined), false);
+    assert.equal(isEntry(url, join(dir, "other.mjs")), false);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+test("near-miss database variable names are refused", async () => {
+  const { chosen } = await import("../tools/d1.mjs");
+  for (const k of ["FOWNED_LOCAL_PERSIST", "FOWNED_DB_LOCAL_PERSIST", "D1_LOCAL_PERSIST", "FOWNED_D1_PERSIST"]) {
+    assert.throws(() => chosen({ [k]: "/tmp/x" }, () => {}), /unknown variable/, k);
+  }
+  assert.doesNotThrow(() => chosen({ PATH: "/bin", HOME: "/x", CLOUDFLARE_ACCOUNT_ID: "y" }, () => {}));
 });
