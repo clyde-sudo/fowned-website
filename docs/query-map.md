@@ -1,5 +1,7 @@
 # Fowned query universe (persisted 2026-09-06)
 
+**Superseded as the source of truth on 2026-12-13 by `seo/query-registry.json`**, enforced by `tests/query-registry.test.mjs`. The table below is the September starting point, kept for history. Where they disagree, the registry wins.
+
 Source of truth for keyword rows: OpenSEO project fowned.live, saved keywords, tags `c1`..`c7` and `owner:<path>`.
 Metrics: OpenSEO get_keyword_metrics, US, 2026-09-06. 13 of 50 queries carry Google Ads volume; the other 37 return no data (not zero demand, unmeasured).
 
@@ -37,3 +39,15 @@ comes from Search Console, not from outside keyword tools.
 First use: `/guides/chatgpt-tracking-for-local-businesses/` takes the
 "chatgpt tracking" group (785 impressions, 2026-08-12..11-09) from the
 lead-tracking guide, which owns lead attribution only.
+
+## Registry reconcile (2026-12-13)
+
+`seo/query-registry.json` holds every query in the 50-row map plus the Search Console queries with 3 or more impressions (2026-11-13 to 2026-12-10), one owner each. The test fails on an exact duplicate, a semantic duplicate with two owners (abbreviations expanded, filler words dropped, plurals folded, word order ignored), an owner that is not a built route, a quarantine or GAP row without a reason and review date, or a page whose `Primary query:` comment disagrees with the registry.
+
+Changes from the September map:
+- `geo for local businesses`, `aeo for local businesses` and `generative engine optimization for local business` move from `/ai-visibility/` to `/guides/geo-for-local-businesses/`, the page built for that family. `/ai-visibility/` shows for none of them.
+- `what is geo for a local business` stays on `/geo/` as a documented distinct intent (definition versus decision).
+- `chatgpt tracking` and its generic variants are **quarantined**. Page 1 is privacy questions and tool lists, Citability owns tool intent, and the tracking guide missed its pre-registered day-28 read (position 53.3, target 30). No Fowned page adds or retargets the bare phrase. The tracking guide owns the local phrasings (`track my business in chatgpt`). Review 2027-01-13.
+- `how does a local business get cited by chatgpt` belongs to the c4 recommendation answer, not the sources guide.
+
+Fresh baseline and the overdue reads: `seo/gsc-baseline-2026-12-10.json`.
