@@ -263,3 +263,40 @@ is set. Run it after any change to the lead path.
 
 `FOWNED_EVENT` lines are anonymous traffic. The two `FOWNED_LEAD_*` lines above
 are the ones worth alerting on.
+
+## Lead lifecycle (migration 0004, tools/lead-status.mjs, tools/funnel-report.mjs)
+
+Applying `migrations/0004_lead_lifecycle.sql` to the production `fowned-leads` D1 is a production schema change. It needs the operator's go.
+
+How earlier migrations were applied: production has no `d1_migrations` table (read-only check, 2026-12-12: the tables are `_cf_KV`, `events`, `lead_posts`, `leads`, `sqlite_sequence`). So 0001 to 0003 were run by hand, not with `wrangler d1 migrations apply`. Apply 0004 the same way, so the two methods are never mixed:
+
+```
+npx --yes wrangler d1 execute fowned-leads --remote --file migrations/0004_lead_lifecycle.sql
+```
+
+Prove it landed: `npx --yes wrangler d1 execute fowned-leads --remote --command "SELECT applied_at FROM schema_events WHERE name = '0004_lead_lifecycle'"` returns one row. That row is written last, so it exists only if the whole file ran. The funnel report reads it as the moment delivery started being recorded.
+
+**If the apply stops partway.** Every statement except the three `ALTER TABLE leads ADD COLUMN` lines is safe to run twice. To finish:
+1. Run `PRAGMA table_info(leads)` to see which of `audit_delivered_at`, `qualified_at` and `disqualified_at` exist.
+2. Run each missing ALTER by hand.
+3. Run the file again with its ALTER lines removed.
+
+**Deleting a lead** (a privacy request). D1 enforces foreign keys, and `lead_transitions` deletes with its lead (`ON DELETE CASCADE`). So `DELETE FROM leads WHERE id = <id>` removes the lead and its log rows in one statement.
+
+**Record a step after doing it.** Dry run is the default; `--apply` writes to production:
+
+```
+node tools/lead-status.mjs <lead id> AUDIT_DELIVERED --by CHUDI [--at <ISO, when it was sent>] [--note "..."] --apply
+```
+
+- **Times:** `--at` must fall between the request and now. Each log row also keeps its own `recorded_at`.
+- **APPLIED:** printed only when this run's time is on the lead and in the log. If someone else recorded the step first, the tool prints NOT APPLIED.
+- **Cut-off runs:** if a run is cut off, run the same command again with the same `--at`. It writes only the missing log row.
+
+**Funnel and delivery-promise report.** It is read-only: SELECTs only, events are counted in SQL, and no message or contact text leaves D1. Deploy-proof rows from `tools/notify-test.sh` are excluded and counted on their own line:
+
+```
+node tools/funnel-report.mjs --since 2026-12-01 --until 2026-12-15
+```
+
+Before 0004 is applied, the report still runs and says delivery is UNMEASURED.
