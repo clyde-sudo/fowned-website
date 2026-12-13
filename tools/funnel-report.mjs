@@ -56,6 +56,7 @@ export async function main(argv, d1, out = console.log, now = new Date().toISOSt
   if (argv.includes("--json")) { out(JSON.stringify(r, null, 1)); return 0; }
   out(`Funnel ${flag("since")} to ${flag("until")} (until exclusive)`);
   for (const [k, v] of Object.entries(r.events)) out(`  event ${k}: ${typeof v === "object" ? JSON.stringify(v) : v}`);
+  out(`  event on the server list but sent by no page: ${JSON.stringify(r.events_never_sent)}`);
   for (const [k, v] of Object.entries(r.leads)) out(`  leads ${k}: ${v}`);
   out(`  2-business-day promise: ${JSON.stringify(r.sla_2_business_days)} (delivery recorded since ${lifecycleSince ?? "never"})`);
   out(`  lifecycle columns: ${r.lifecycle_columns}`);
@@ -64,6 +65,6 @@ export async function main(argv, d1, out = console.log, now = new Date().toISOSt
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {
-  const { remote } = await import("./d1.mjs");
-  process.exit(await main(process.argv.slice(2), remote));
+  const { chosen } = await import("./d1.mjs");
+  process.exit(await main(process.argv.slice(2), chosen()));
 }

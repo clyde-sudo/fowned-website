@@ -1,15 +1,19 @@
 /**
- * The one door from tools/ to the production fowned-leads D1, through wrangler.
+ * The one door from tools/ to the fowned-leads D1, through wrangler. By default
+ * that is PRODUCTION (--remote). Setting FOWNED_D1_LOCAL_PERSIST=<dir> points
+ * every tool at a throwaway local copy instead (wrangler --local --persist-to),
+ * the one tools/preview-e2e.mjs builds, so a rehearsal never touches production.
  * Reads and writes both use --command, the form tools/notify-test.sh already
  * uses against this database. Nothing here runs in tests: each tool takes a { query,
  * exec } pair, and tests pass one backed by tests/helpers/fake-d1.mjs.
  */
 import { execFileSync } from "node:child_process";
 
-const run = (args) =>
-  execFileSync("npx", ["--yes", "wrangler", "d1", "execute", "fowned-leads", "--remote", "--json", ...args], {
+const exec = (where, args) =>
+  execFileSync("npx", ["--yes", "wrangler", "d1", "execute", "fowned-leads", ...where, "--json", ...args], {
     encoding: "utf8", stdio: ["ignore", "pipe", "pipe"], maxBuffer: 64 * 1024 * 1024,
   });
+const run = (args) => exec(["--remote"], args);
 
 const results = (out) => {
   const t = out.slice(out.indexOf("["));
@@ -19,4 +23,30 @@ const results = (out) => {
 export const remote = {
   async query(sql) { return results(run(["--command", sql])); },
   async exec(sql) { return results(run(["--command", sql])); },
+};
+
+/** Local mode prints SQL NULL as the string "null" (measured 2026-12-13 with
+ * wrangler 4.40.2: typeof() of the same column is 'null'; --remote prints a real
+ * null). Left alone, every empty stamp reads as set. No column these tools read
+ * holds the text "null", so it is turned back into null here, for local only. */
+export const unquoteNulls = (rows) =>
+  rows.map((r) => Object.fromEntries(Object.entries(r).map(([k, v]) => [k, v === "null" ? null : v])));
+
+/** A local copy kept in `dir`, the same state `wrangler pages dev --persist-to dir` uses. */
+export const local = (dir) => {
+  if (!dir) throw new Error("local D1 needs a persist directory");
+  const go = (args) => unquoteNulls(results(exec(["--local", "--persist-to", dir], args)));
+  return {
+    async query(sql) { return go(["--command", sql]); },
+    async exec(sql) { return go(["--command", sql]); },
+    file(path) { return go(["--file", path]); },
+  };
+};
+
+/** The database a tool run from the command line uses, named on stderr so a
+ * run against production can never be mistaken for a rehearsal. */
+export const chosen = (env = process.env, err = (s) => process.stderr.write(s + "\n")) => {
+  const dir = env.FOWNED_D1_LOCAL_PERSIST;
+  err(dir ? `database: LOCAL copy in ${dir}` : "database: PRODUCTION fowned-leads (remote)");
+  return dir ? local(dir) : remote;
 };

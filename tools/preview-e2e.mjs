@@ -1,0 +1,240 @@
+#!/usr/bin/env node
+/**
+ * Local preview check of the whole funnel, with fixtures only.
+ *
+ *   node tools/preview-e2e.mjs [--keep]
+ *
+ * It builds the site into a temp folder, makes a throwaway local copy of the
+ * fowned-leads D1 (every migration applied), serves both with
+ * `wrangler pages dev`, and drives headless Chrome through the real pages:
+ * a Google-referred visit, the free audit form on /audit/, the consultation
+ * form on /contact/ and a book-a-call click. It then checks what the events
+ * and leads tables hold, records the audit as delivered with
+ * tools/lead-status.mjs, and reads tools/funnel-report.mjs, all on the local
+ * copy.
+ *
+ * What it never touches:
+ *   - production D1: wrangler runs with --local and a temp --persist-to only,
+ *     and the run stops if the dev server reports the binding as anything but
+ *     local;
+ *   - email, Slack and Turnstile: they need secrets from .dev.vars, and the run
+ *     refuses to start if that file (or .env) exists;
+ *   - GA4: it loads only on fowned.live (tests/analytics-host.test.mjs), and
+ *     every request the browser makes to a host other than 127.0.0.1 is
+ *     blocked and listed.
+ *
+ * Needs Node 22 (built-in WebSocket) and a Chrome or Chromium binary (CHROME
+ * env, else the usual macOS and Homebrew paths). No npm packages.
+ */
+import { spawn, spawnSync } from "node:child_process";
+import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { local } from "./d1.mjs";
+import { main as leadStatus } from "./lead-status.mjs";
+import { main as funnelReport } from "./funnel-report.mjs";
+
+const root = new URL("..", import.meta.url).pathname;
+const keep = process.argv.includes("--keep");
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const log = (s) => process.stdout.write(s + "\n");
+
+const CHROMES = [
+  process.env.CHROME,
+  "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+  "/opt/homebrew/bin/chromium",
+  "/usr/bin/chromium",
+  "/usr/bin/google-chrome",
+].filter(Boolean);
+
+/** The smallest Chrome DevTools Protocol client this check needs. */
+class Cdp {
+  constructor(url) {
+    this.ws = new WebSocket(url);
+    this.n = 0;
+    this.wait = new Map();
+    this.handlers = [];
+    this.ws.onmessage = (m) => {
+      const d = JSON.parse(m.data);
+      if (d.id && this.wait.has(d.id)) {
+        const { ok, ko } = this.wait.get(d.id);
+        this.wait.delete(d.id);
+        d.error ? ko(new Error(`${d.error.message}`)) : ok(d.result);
+      } else if (d.method) this.handlers.forEach((h) => h(d));
+    };
+  }
+  open() { return new Promise((ok, ko) => { this.ws.onopen = ok; this.ws.onerror = ko; }); }
+  send(method, params = {}, sessionId) {
+    const id = ++this.n;
+    this.ws.send(JSON.stringify({ id, method, params, ...(sessionId ? { sessionId } : {}) }));
+    return new Promise((ok, ko) => this.wait.set(id, { ok, ko }));
+  }
+  on(h) { this.handlers.push(h); }
+  close() { try { this.ws.close(); } catch { /* already gone */ } }
+}
+
+async function until(fn, ms, what) {
+  const end = Date.now() + ms;
+  for (;;) {
+    const v = await fn().catch(() => null);
+    if (v) return v;
+    if (Date.now() > end) throw new Error(`timed out waiting for ${what}`);
+    await sleep(250);
+  }
+}
+
+export async function run() {
+  for (const f of [".dev.vars", ".env"]) {
+    if (existsSync(join(root, f))) {
+      log(`REFUSED: ${f} exists, and wrangler pages dev would load its secrets (email, Slack, Turnstile). Move it aside for this run.`);
+      return 2;
+    }
+  }
+  const chrome = CHROMES.find((p) => existsSync(p));
+  if (!chrome) { log("REFUSED: no Chrome or Chromium found; set CHROME=<path>"); return 2; }
+
+  const tmp = mkdtempSync(join(tmpdir(), "fowned-e2e-"));
+  const dist = join(tmp, "dist"), state = join(tmp, "d1"), profile = join(tmp, "chrome");
+  const db = local(state);
+  const procs = [];
+  const results = [];
+  const check = (name, ok, detail = "") => { results.push({ name, ok: Boolean(ok), detail }); };
+  let cdp;
+  try {
+    /* 1. Build and a fresh local database. */
+    const b = spawnSync(process.execPath, ["build.mjs"], { cwd: root, env: { ...process.env, BUILD_OUT: dist }, encoding: "utf8" });
+    if (b.status !== 0) throw new Error(`build failed: ${b.stderr || b.stdout}`);
+    for (const m of readdirSync(join(root, "migrations")).filter((f) => f.endsWith(".sql")).sort()) db.file(join(root, "migrations", m));
+
+    /* 2. The dev server on a free port, its D1 binding proven local. */
+    const port = 20000 + Math.floor(Math.random() * 20000);
+    let devOut = "";
+    const dev = spawn("npx", ["--yes", "wrangler", "pages", "dev", dist, "--persist-to", state, "--port", String(port), "--ip", "127.0.0.1"],
+      { cwd: root, stdio: ["ignore", "pipe", "pipe"], detached: true });
+    procs.push(dev);
+    dev.stdout.on("data", (d) => { devOut += d; });
+    dev.stderr.on("data", (d) => { devOut += d; });
+    const base = `http://127.0.0.1:${port}`;
+    await until(async () => (await fetch(base + "/")).ok, 90000, "the dev server");
+    const binding = devOut.split("\n").find((l) => l.includes("fowned_leads")) || "";
+    if (!/\blocal\b/.test(binding) || /remote/i.test(binding)) throw new Error(`D1 binding is not local: "${binding.trim()}"`);
+    check("dev server D1 binding is local", true, binding.trim().replace(/\s+/g, " "));
+
+    /* 3. Headless Chrome in its own empty profile. */
+    const ch = spawn(chrome, ["--headless=new", "--remote-debugging-port=0", `--user-data-dir=${profile}`, "--no-first-run",
+      "--no-default-browser-check", "--disable-extensions", "--disable-background-networking", "--disable-sync", "about:blank"],
+      { stdio: "ignore", detached: true });
+    procs.push(ch);
+    const portFile = join(profile, "DevToolsActivePort");
+    const [cport, cpath] = (await until(async () => existsSync(portFile) && readFileSync(portFile, "utf8").trim(), 20000, "Chrome")).split("\n");
+    cdp = new Cdp(`ws://127.0.0.1:${cport}${cpath}`);
+    await cdp.open();
+    const { targetId } = await cdp.send("Target.createTarget", { url: "about:blank" });
+    const { sessionId: s } = await cdp.send("Target.attachToTarget", { targetId, flatten: true });
+
+    /* Every request to a host other than the local server is blocked. */
+    const blocked = new Set();
+    cdp.on((m) => {
+      if (m.method !== "Fetch.requestPaused" || m.sessionId !== s) return;
+      const { requestId, request } = m.params;
+      const host = new URL(request.url).hostname;
+      if (host === "127.0.0.1") cdp.send("Fetch.continueRequest", { requestId }, s).catch(() => {});
+      else { blocked.add(host); cdp.send("Fetch.failRequest", { requestId, errorReason: "BlockedByClient" }, s).catch(() => {}); }
+    });
+    await cdp.send("Fetch.enable", { patterns: [{ urlPattern: "*" }] }, s);
+    await cdp.send("Runtime.enable", {}, s);
+
+    const evaluate = async (expression) => {
+      const r = await cdp.send("Runtime.evaluate", { expression, awaitPromise: true, returnByValue: true }, s);
+      if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description || r.exceptionDetails.text);
+      return r.result.value;
+    };
+    const visit = async (path, referrer) => {
+      await cdp.send("Page.navigate", { url: base + path, ...(referrer ? { referrer } : {}) }, s);
+      await until(() => evaluate(`location.pathname === ${JSON.stringify(path)} && document.readyState === "complete" && !!window.FownedInstrument`), 20000, path);
+    };
+
+    /* 4. The visitor: arrives from Google, requests the free audit, sends the
+     * consultation form, clicks book a call. Fixture values only. */
+    await visit("/", "http://www.google.com/");
+    await visit("/audit/");
+    await evaluate(`(() => {
+      const u = document.getElementById("auditUrl"); u.focus(); u.value = "https://e2e-fixture.example";
+      document.getElementById("auditEmail").value = "e2e-fixture@example.com";
+      document.getElementById("auditForm").requestSubmit(); })()`);
+    const auditMsg = await until(() => evaluate(`(document.getElementById("auditMsg").textContent || "").includes("Request received") && document.getElementById("auditMsg").textContent`), 20000, "the audit confirmation");
+    check("free audit form accepted", true, auditMsg.trim().slice(0, 80));
+
+    await visit("/contact/");
+    await evaluate(`(() => {
+      const n = document.getElementById("cName"); n.focus(); n.value = "E2E Fixture";
+      document.getElementById("cSite").value = "e2e-fixture.example";
+      document.getElementById("cEmail").value = "e2e-fixture@example.com";
+      document.getElementById("cNote").value = "Fixture from tools/preview-e2e.mjs";
+      document.getElementById("contactForm").requestSubmit(); })()`);
+    await until(() => evaluate(`document.getElementById("contactForm").textContent.includes("Got it")`), 20000, "the consultation confirmation");
+    check("consultation form accepted", true);
+
+    await evaluate(`(() => {
+      window.addEventListener("click", (e) => e.preventDefault(), true);
+      const a = document.querySelector('a[data-ev="booking_click"]');
+      if (!a) throw new Error("no booking link on /contact/");
+      a.click(); })()`);
+    await sleep(2500); /* the event endpoint stores in waitUntil, after its 204 */
+
+    /* 5. What the tables hold. */
+    const events = await db.query("SELECT ev, path, source, evidence, label, state, landing, referrer, utm_source FROM events");
+    const n = (ev) => events.filter((e) => e.ev === ev).length;
+    const pv = events.filter((e) => e.ev === "page_view");
+    check("page_view on each of the 3 pages", pv.length >= 3, `${pv.length}`);
+    check("first touch kept: every event is GOOGLE_ORGANIC, OBSERVED", events.length && events.every((e) => e.source === "GOOGLE_ORGANIC" && e.evidence === "OBSERVED"),
+      JSON.stringify([...new Set(events.map((e) => `${e.source}/${e.evidence}`))]));
+    check("lead_start fired by both forms", n("lead_start") >= 2, `${n("lead_start")}`);
+    check("lead_submit once per form", n("lead_submit") === 2, `${n("lead_submit")}`);
+    check("audit_request once, after the server accepted", n("audit_request") === 1, `${n("audit_request")}`);
+    check("contact_submit once, after the server accepted", n("contact_submit") === 1, `${n("contact_submit")}`);
+    check("booking_click once", n("booking_click") === 1, `${n("booking_click")}`);
+    check("no event carries the email or the fixture domain", !JSON.stringify(events).match(/@|e2e-fixture/), "");
+
+    const leads = await db.query("SELECT id, source, status, kind, landing_page, substr(message, 1, 19) = 'Free audit request.' AS audit_request FROM leads ORDER BY id");
+    check("two leads stored", leads.length === 2, `${leads.length}`);
+    const auditLead = leads.find((l) => l.audit_request);
+    check("audit lead: status NEW, source GOOGLE_ORGANIC", auditLead && auditLead.status === "NEW" && auditLead.source === "GOOGLE_ORGANIC",
+      JSON.stringify(auditLead || null));
+    const contactLead = leads.find((l) => !l.audit_request);
+    check("consultation lead: status NEW, source GOOGLE_ORGANIC", contactLead && contactLead.status === "NEW" && contactLead.source === "GOOGLE_ORGANIC",
+      JSON.stringify(contactLead || null));
+    check("no request to GA4 was even attempted", ![...blocked].some((h) => /google-analytics|googletagmanager/.test(h)), "");
+    check("blocked outside hosts (listed, not reached)", true, [...blocked].sort().join(", ") || "none");
+
+    /* 6. Delivery recorded and measured, on the local copy. */
+    const out = [];
+    const capture = (sx) => out.push(String(sx));
+    const code = auditLead ? await leadStatus([String(auditLead.id), "AUDIT_DELIVERED", "--by", "CHUDI", "--note", "preview-e2e fixture", "--apply"], db, capture) : 1;
+    check("lead-status records the audit as delivered", code === 0 && /^APPLIED/.test(out.join("\n")), out.join(" | "));
+    const day = (d) => d.toISOString().slice(0, 10);
+    const today = new Date();
+    const rep = [];
+    await funnelReport(["--since", day(today), "--until", day(new Date(today.getTime() + 86400000)), "--json"], db, (x) => rep.push(x));
+    const r = JSON.parse(rep.join("\n"));
+    check("report: one audit request, delivered on time", r.leads.audit_requests === 1 && r.leads.audit_delivered === 1 && r.sla_2_business_days.met === 1,
+      JSON.stringify({ leads: r.leads, sla: r.sla_2_business_days }));
+    check("report: form events counted", r.events.audit_request === 1 && r.events.contact_submit === 1 && r.events.lead_submit === 2,
+      JSON.stringify(r.events));
+    check("report: never-sent events stay UNMEASURED", Object.values(r.events_never_sent).every((v) => v === "UNMEASURED"), JSON.stringify(r.events_never_sent));
+  } catch (e) {
+    check("run completed", false, e.message);
+  } finally {
+    cdp?.close();
+    for (const p of procs) { try { process.kill(-p.pid, "SIGTERM"); } catch { /* already exited */ } }
+    await sleep(500);
+    for (const p of procs) { try { process.kill(-p.pid, "SIGKILL"); } catch { /* already exited */ } }
+    if (keep) log(`kept: ${tmp}`); else rmSync(tmp, { recursive: true, force: true });
+  }
+  for (const c of results) log(`${c.ok ? "PASS" : "FAIL"}  ${c.name}${c.detail ? `: ${c.detail}` : ""}`);
+  const failed = results.filter((c) => !c.ok).length;
+  log(failed ? `PREVIEW E2E FAIL (${failed} of ${results.length})` : `PREVIEW E2E PASS (${results.length} checks)`);
+  return failed ? 1 : 0;
+}
+
+if (import.meta.url === `file://${process.argv[1]}`) process.exit(await run());

@@ -146,6 +146,13 @@ export function dueDay(requestIso) {
 /** Rows that prove a deploy, not demand (tools/notify-test.sh marks them). */
 export const isTestRow = (l) => l.status === "TEST" || l.source === "NOTIFY_TEST";
 
+/** Events the server accepts that no page sends. The free audit is a request
+ * form, so its stages are lead_start, lead_submit and audit_request. */
+export const NEVER_SENT = ["audit_start", "audit_complete", "lead_success"];
+
+/** Events a page sends, each counted by the report. */
+export const SENT = ["page_view", "cta_click", "outbound_click", "lead_start", "lead_submit", "audit_request", "contact_submit", "booking_click", "booking_scheduled"];
+
 export function funnelReport({ eventCounts, leads, since, until, now, lifecycleSince }) {
   const count = (name) => eventCounts.filter((e) => e.ev === name).reduce((s, e) => s + Number(e.n), 0);
   const pv = eventCounts.filter((e) => e.ev === "page_view");
@@ -176,14 +183,18 @@ export function funnelReport({ eventCounts, leads, since, until, now, lifecycleS
       page_view_by_source: bySource,
       page_view_unknown_source: unknownN(pv),
       cta_click: count("cta_click"),
-      audit_start: count("audit_start"),
-      audit_complete: count("audit_complete"),
-      audit_request: count("audit_request"),
+      outbound_click: count("outbound_click"),
+      lead_start: count("lead_start"),
       lead_submit: count("lead_submit"),
-      lead_success: count("lead_success"),
+      audit_request: count("audit_request"),
+      contact_submit: count("contact_submit"),
       booking_click: count("booking_click"),
       booking_scheduled: count("booking_scheduled"),
     },
+    /* On the server's list but sent by no page (tests/funnel-events.test.mjs
+     * checks js/ and src/ for this). Zero rows would read as "measured, none
+     * happened", so each is UNMEASURED unless a row somehow exists. */
+    events_never_sent: Object.fromEntries(NEVER_SENT.map((e) => [e, count(e) || "UNMEASURED"])),
     leads: {
       stored: ld.length,
       test_rows_excluded: all.length - ld.length,

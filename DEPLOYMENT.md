@@ -300,3 +300,34 @@ node tools/funnel-report.mjs --since 2026-12-01 --until 2026-12-15
 ```
 
 Before 0004 is applied, the report still runs and says delivery is UNMEASURED.
+
+## Rehearse the funnel locally (tools/preview-e2e.mjs)
+
+Run this before a deploy that touches a form, `js/` or `functions/`:
+
+```
+node tools/preview-e2e.mjs
+```
+
+What the run does:
+- builds the site into a temp folder;
+- makes a throwaway local copy of the fowned-leads D1, with every migration applied;
+- serves both with `wrangler pages dev`;
+- walks headless Chrome through the real pages: a Google-referred visit, the free audit form, the consultation form and a book-a-call click.
+
+What it then checks:
+- the events and leads tables;
+- recording the audit as delivered;
+- the funnel report.
+
+It ends with `PREVIEW E2E PASS` or a list of failures. `--keep` keeps the temp folder so the rows can be inspected.
+
+Production is never touched:
+- the run stops unless the dev server reports the D1 binding as local;
+- it refuses to start while `.dev.vars` or `.env` exists, because that is where email, Slack and Turnstile secrets live;
+- GA4 loads only on fowned.live;
+- every request to a host other than 127.0.0.1 is blocked and listed.
+
+Not covered: `booking_scheduled` needs Calendly's own message, so `tests/booking.test.mjs` covers it.
+
+To rehearse `tools/lead-status.mjs` or `tools/funnel-report.mjs` against a kept copy, set `FOWNED_D1_LOCAL_PERSIST=<kept folder>/d1`. Each tool names its database on stderr. Without that variable it is PRODUCTION.

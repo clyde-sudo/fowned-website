@@ -274,8 +274,8 @@ test("report keeps stages apart, counts unknown attribution, drops test rows and
   const eventCounts = [
     { ev: "page_view", source: "GOOGLE_ORGANIC", n: 3 },
     { ev: "page_view", source: "DIRECT_OR_UNKNOWN", n: 2 },
-    { ev: "audit_start", source: "GOOGLE_ORGANIC", n: 1 },
-    { ev: "audit_complete", source: "GOOGLE_ORGANIC", n: 1 },
+    { ev: "lead_start", source: "GOOGLE_ORGANIC", n: 2 },
+    { ev: "audit_request", source: "GOOGLE_ORGANIC", n: 1 },
   ];
   const leads = [
     { message: audit, status: "AUDIT_DELIVERED", timestamp: "2026-12-11T17:00:00.000Z", audit_delivered_at: "2026-12-15T22:00:00.000Z", source: "GOOGLE_ORGANIC", notified: 1 }, // due 12-15: met
@@ -292,7 +292,11 @@ test("report keeps stages apart, counts unknown attribution, drops test rows and
   assert.equal(r.events.page_view, 5);
   assert.equal(r.events.page_view_unknown_source, 2);
   assert.deepEqual(r.events.page_view_by_source, { GOOGLE_ORGANIC: 3, DIRECT_OR_UNKNOWN: 2 });
-  assert.equal(r.events.audit_start, 1);
+  assert.equal(r.events.lead_start, 2);
+  assert.equal(r.events.audit_request, 1);
+  assert.equal(r.events.contact_submit, 0);
+  /* Never sent is not zero. */
+  assert.deepEqual(r.events_never_sent, { audit_start: "UNMEASURED", audit_complete: "UNMEASURED", lead_success: "UNMEASURED" });
   assert.deepEqual(r.leads, { stored: 6, test_rows_excluded: 2, unknown_source: 1, bookings: 1, audit_requests: 5, audit_delivered: 2, qualified: 1, disqualified: 0, unnotified: 1 });
   assert.deepEqual(r.sla_2_business_days, { met: 1, late: 1, overdue_open: 1, open_not_due: 1, unrecorded: 1 });
   /* No lifecycle start: nothing undelivered is called overdue. */

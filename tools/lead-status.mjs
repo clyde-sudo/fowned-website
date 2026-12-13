@@ -64,6 +64,6 @@ export async function main(argv, d1, out = console.log, now = new Date().toISOSt
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {
-  const { remote } = await import("./d1.mjs");
-  process.exit(await main(process.argv.slice(2), remote));
+  const { chosen } = await import("./d1.mjs");
+  process.exit(await main(process.argv.slice(2), chosen()));
 }
