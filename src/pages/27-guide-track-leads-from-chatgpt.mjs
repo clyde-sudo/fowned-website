@@ -6,6 +6,9 @@ import { SITE } from "../layout.mjs";
  * track leads from chatgpt". The title and short answer lead with that
  * question. The "When AI referrals dip" section answers the common follow-up.
  * Funnel job: informational spoke -> /audit/, with /ai-visibility/ as the hub.
+ * 2026-12-13 snippet test (title, description, hero-sub, CTA only): baseline
+ * Nov13-Dec10 171 impressions, position 7.1, 0 clicks on the primary query.
+ * Pre-registration and read dates: docs/experiments/2026-12-lead-attribution-snippet.md
  * The source vocabulary named here mirrors js/instrument.js; keep in sync. */
 const Q_WHICH = "How do I know which leads found me from ChatGPT?";
 const A_WHICH = "Use three records together. First, the referrer: a visitor who clicks a link in ChatGPT may arrive with chatgpt.com as the referring site, sometimes with utm_source=chatgpt.com added to the address, and when it does your analytics can report it. Second, ask every new lead how they heard about you, and include an AI assistant such as ChatGPT as one of the answers. Third, put a campaign tag on the links you control, such as the website link on your Google Business Profile. No one record catches every lead; together they show which leads were observed coming from AI and which are unknown.";
@@ -14,9 +17,9 @@ const A_DIP = "Check four things before concluding anything. AI answers vary fro
 
 export default {
   path: "/guides/how-to-track-leads-from-chatgpt/",
-  title: "Which leads found you from ChatGPT, and how to track them | Fowned",
+  title: "Which leads found you from ChatGPT? Three ways to tell | Fowned",
   description:
-    "How to tell which leads found you from ChatGPT or AI search: the referrer, the intake question and campaign tags, what each one can prove, and what to check when AI referrals dip.",
+    "Three records show which leads came from ChatGPT: the referring site in your analytics, one question at intake, and tagged links. What each one proves.",
   schema: [
     {
       "@context": "https://schema.org",
@@ -39,7 +42,7 @@ export default {
     <div class="container narrow">
       <span class="label">Guide</span>
       <h1>Which leads found you from ChatGPT, and how to track them.</h1>
-      <p class="hero-sub">Most AI traffic reports infer a source from its absence. This page covers the three records that show which leads came from ChatGPT or another assistant, what each one can prove, and what to check when the numbers drop.</p>
+      <p class="hero-sub">Three records show it: the referring site your analytics reads, the answer a lead gives when you ask how they found you, and campaign tags on the links you control. Each one proves something different, and none of them catches every lead. This page covers what each record can prove and what to check when the numbers drop.</p>
     </div>
   </section>
 
@@ -129,8 +132,8 @@ ${answer(Q_DIP, A_DIP)}
 ${relatedGuides("/guides/how-to-track-leads-from-chatgpt/")}
 
 ${cta({
-  h: "Before tracking leads, make sure you can be found.",
-  p: "The free audit checks whether AI retrieval can reach your site at all. Attribution on a site nothing can fetch measures nothing.",
+  h: "Tracking only counts the leads that reach you.",
+  p: "The free audit checks whether AI search tools can fetch your pages and whether a visitor can reach you in one step. A person emails it to you within 2 business days.",
   primary: { href: "/audit/", text: "Request my free audit →", ev: "guide_track_leads" },
 })}`,
 };
