@@ -4,6 +4,8 @@
  * qualified or disqualified. Dry run by default: it reads the lead, checks the
  * step against src/lifecycle.mjs and prints the SQL. Only --apply writes, and
  * it writes to the production D1, so only the person who did the step runs it.
+ * With FOWNED_D1_LOCAL_PERSIST=<dir> it uses that local copy instead (see
+ * tools/d1.mjs); the database in use is named on stderr either way.
  *
  *   node tools/lead-status.mjs 42 AUDIT_DELIVERED --by CHUDI [--note "sent pdf"] [--at 2026-12-14T18:00:00Z] [--apply]
  *
@@ -64,6 +66,6 @@ export async function main(argv, d1, out = console.log, now = new Date().toISOSt
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {
-  const { remote } = await import("./d1.mjs");
-  process.exit(await main(process.argv.slice(2), remote));
+  const { chosen } = await import("./d1.mjs");
+  process.exit(await main(process.argv.slice(2), chosen()));
 }
