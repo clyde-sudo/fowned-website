@@ -123,7 +123,7 @@ ${answer(Q_TIME, A_TIME)}
 ${relatedGuides("/guides/who-should-own-geo-at-a-local-business/")}
 
 ${cta({
-  h: "Start with the part that either passes or fails.",
+  h: "Start with the part you can check today.",
   p: "The free audit checks whether your robots.txt allows search agents to retrieve your pages. A person emails it to you within 2 business days, and a call afterward is optional.",
   primary: { href: "/audit/", text: "Request my free audit →", ev: "guide_who_owns_geo" },
   secondary: { href: BOOK_HREF, text: "Book a call after the audit", ev: "guide_who_owns_geo_book", booking: true },

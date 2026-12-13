@@ -15,6 +15,7 @@ const Q_DIP = "Why did my AI referrals go down this month?";
 const A_DIP = "Check four things before concluding anything. Answers vary, so one month can be noise; compare several. Some visits from AI apps arrive with no referrer, so they read as direct visits. The analytics tag on your site may report to a different account than the one you are reading, which can happen when more than one agency has worked on the site. And many categories are seasonal. A fall in referrals alone does not show that the recommendations changed. To learn that, ask the same questions on a schedule and count how often your business is named.";
 const Q_SAME = "Does ChatGPT give everyone the same answer?";
 const A_SAME = "No. Two people asking the same question can get different answers, and so can one person asking twice. Each answer is written fresh, the pages it reads can change, and the wording, the place and saved memories or past chats can change who is named. Different assistants can name different businesses too: in our test on 6 December 2026, one question about family dentists in Richmond, Virginia, asked once of each through a testing tool, ChatGPT and Gemini named only one practice in common.";
+const STUDY_METHOD = "https://dental.me/dental-market-data/ai-dentist-recommendations/";
 const STUDY = "https://www.drbicuspid.com/dental-practice/patient-communication/marketing/article/15838262/asking-ai-to-recommend-dentists-isnt-going-well";
 
 export default {
@@ -87,7 +88,7 @@ ${answer(
   <section>
     <div class="container narrow">
 ${head({ label: "The evidence", h: "What a 2026 study of dentist recommendations found." })}
-      <p>Dental.me, a dental directory, asked the ChatGPT, Gemini and Claude apps on 16 October 2026 for the best dentists in each of the 50 largest US cities, requesting five practices with phone numbers. <a class="inline-link" href="${STUDY}" rel="noopener">DrBicuspid reported the results</a> on 28 October 2026.</p>
+      <p>Dental.me, a dental directory, asked the ChatGPT, Gemini and Claude apps on 16 October 2026 for the best dentists in each of the 50 largest US cities, requesting five practices with phone numbers. <a class="inline-link" href="${STUDY_METHOD}" rel="noopener">Dental.me describes its method</a>, and <a class="inline-link" href="${STUDY}" rel="noopener">DrBicuspid reported the results</a> on 28 October 2026.</p>
 ${table(
   ["Finding", "Result"],
   [
