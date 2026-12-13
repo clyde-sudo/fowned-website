@@ -11,6 +11,7 @@
  * row), or from --lifecycle-since if given. Before 0004 the report still runs
  * and says delivery is UNMEASURED.
  */
+import { isEntry } from "./is-entry.mjs";
 import { funnelReport, lit, AUDIT_REQUEST_SQL, validIso } from "../src/lifecycle.mjs";
 
 const day = (s) => (/^\d{4}-\d{2}-\d{2}$/.test(s || "") ? `${s}T00:00:00.000Z` : null);
@@ -65,7 +66,7 @@ export async function main(argv, d1, out = console.log, now = new Date().toISOSt
   return 0;
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (isEntry(import.meta.url)) {
   const { chosen } = await import("./d1.mjs");
   process.exit(await main(process.argv.slice(2), chosen()));
 }

@@ -24,6 +24,7 @@
  * Cloudflare setting changes without any deploy.
  */
 
+import { isEntry } from "./is-entry.mjs";
 import { execFile } from "node:child_process";
 
 // Crawlers that decide whether Fowned is found, cited or known: search
@@ -158,7 +159,7 @@ export async function checkHost(host, { crawlers = CRAWLERS, fetchImpl = fetch, 
   return rows;
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (isEntry(import.meta.url)) {
   const hosts = process.argv.slice(2).length ? process.argv.slice(2) : ["fowned.live"];
   let bad = 0;
   let unknown = 0;

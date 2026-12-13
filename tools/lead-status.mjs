@@ -12,6 +12,7 @@
  * If a run is cut off, run the same command again with the same --at: it
  * writes only what is missing.
  */
+import { isEntry } from "./is-entry.mjs";
 import { planTransition, STAMP, AUDIT_REQUEST_SQL } from "../src/lifecycle.mjs";
 
 const USAGE = "usage: lead-status.mjs <lead id> <AUDIT_DELIVERED|QUALIFIED|DISQUALIFIED> --by <CHUDI|CLYDE|PHOENIX> [--note text] [--at ISO] [--apply]";
@@ -65,7 +66,7 @@ export async function main(argv, d1, out = console.log, now = new Date().toISOSt
   return 0;
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (isEntry(import.meta.url)) {
   const { chosen } = await import("./d1.mjs");
   process.exit(await main(process.argv.slice(2), chosen()));
 }

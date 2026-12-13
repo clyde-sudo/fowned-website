@@ -34,18 +34,23 @@
  * Needs Node 22 (built-in WebSocket) and a Chrome or Chromium binary (CHROME
  * env, else the usual macOS and Homebrew paths). No npm packages.
  */
+import { isEntry } from "./is-entry.mjs";
+import { fileURLToPath } from "node:url";
 import { spawn, spawnSync } from "node:child_process";
-import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { local, WRANGLER } from "./d1.mjs";
 import { main as leadStatus } from "./lead-status.mjs";
 import { main as funnelReport } from "./funnel-report.mjs";
 
-const root = new URL("..", import.meta.url).pathname;
+const root = fileURLToPath(new URL("..", import.meta.url));
 const keep = process.argv.includes("--keep");
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-const log = (s) => process.stdout.write(s + "\n");
+/* writeSync on fd 1, never process.stdout: after a real hangup the first
+ * process.stdout write reopens the vanished terminal and blocks forever, while
+ * writeSync just fails (EIO), which is caught. */
+const log = (s) => { try { writeSync(1, s + "\n"); } catch { /* terminal gone */ } };
 
 const CHROMES = [
   process.env.CHROME,
@@ -134,9 +139,18 @@ export async function run() {
     for (const p of procs) { try { process.kill(-p.pid, "SIGKILL"); } catch { /* already exited */ } }
     if (keep) log(`kept: ${tmp}`); else rmSync(tmp, { recursive: true, force: true });
   })());
-  const onSignal = (sig) => { interrupted = sig; log(`stopped by ${sig}; cleaning up`); cleanup().then(() => process.exit(130)); };
-  process.once("SIGINT", onSignal);
-  process.once("SIGTERM", onSignal);
+  const onSignal = (sig) => {
+    if (interrupted) return;
+    interrupted = sig;
+    const done = cleanup(); /* cleanup starts before anything is written */
+    log(`stopped by ${sig}; cleaning up`);
+    done.then(() => process.exit(130));
+  };
+  /* process.on, not once: a second signal during cleanup is absorbed by the
+   * same shared cleanup instead of killing Node before the folder is gone.
+   * SIGHUP is a closed terminal. */
+  const SIGNALS = ["SIGINT", "SIGTERM", "SIGHUP"];
+  for (const sg of SIGNALS) process.on(sg, onSignal);
   try {
     /* 1. Build and a fresh local database. */
     const b = spawnSync(process.execPath, ["build.mjs"], { cwd: root, env: { ...process.env, BUILD_OUT: dist }, encoding: "utf8" });
@@ -154,7 +168,10 @@ export async function run() {
     dev.stdout.on("data", (d) => { devOut += d; });
     dev.stderr.on("data", (d) => { devOut += d; });
     const base = `http://127.0.0.1:${port}`;
-    await until(async () => (await fetch(base + "/")).ok, 90000, "the dev server");
+    /* Our own wrangler must say it is ready on our port before anything is
+     * sent, so a different server already on that port can never take the
+     * fixture leads. */
+    await until(async () => devOut.includes(`Ready on ${base}`) && (await fetch(base + "/")).ok, 90000, "the dev server");
     const binding = devOut.split("\n").find((l) => l.includes("fowned_leads")) || "";
     if (!/\blocal\b/.test(binding) || /remote/i.test(binding)) throw new Error(`D1 binding is not local: "${binding.trim()}"`);
     check("dev server D1 binding is local", true, binding.trim().replace(/\s+/g, " "));
@@ -238,7 +255,7 @@ export async function run() {
     check("booking_click once", n("booking_click") === 1, `${n("booking_click")}`);
     check("no event carries the email or the fixture domain", !JSON.stringify(events).match(/@|e2e-fixture/), "");
 
-    const leads = await db.query("SELECT id, source, status, kind, landing_page, notified, substr(message, 1, 19) = 'Free audit request.' AS audit_request FROM leads ORDER BY id");
+    const leads = await db.query("SELECT id, source, status, kind, landing_page, notified, notify_error, substr(message, 1, 19) = 'Free audit request.' AS audit_request FROM leads ORDER BY id");
     check("two leads stored", leads.length === 2, `${leads.length}`);
     const auditLead = leads.find((l) => l.audit_request);
     check("audit lead: status NEW, source GOOGLE_ORGANIC", auditLead && auditLead.status === "NEW" && auditLead.source === "GOOGLE_ORGANIC",
@@ -246,7 +263,11 @@ export async function run() {
     const contactLead = leads.find((l) => !l.audit_request);
     check("consultation lead: status NEW, source GOOGLE_ORGANIC", contactLead && contactLead.status === "NEW" && contactLead.source === "GOOGLE_ORGANIC",
       JSON.stringify(contactLead || null));
-    check("no notification sent: both fixture leads unnotified", leads.length === 2 && leads.every((l) => !l.notified), JSON.stringify(leads.map((l) => l.notified)));
+    /* notified 0 alone also fits a send that was tried and failed; this
+     * exact reason means nothing was configured, so nothing was tried. */
+    const NOT_TRIED = "EMAIL NOTIFY_NOT_CONFIGURED | SLACK SLACK_NOT_CONFIGURED";
+    check("no notification tried: both fixture leads unnotified, nothing configured",
+      leads.length === 2 && leads.every((l) => !l.notified && l.notify_error === NOT_TRIED), JSON.stringify(leads.map((l) => [l.notified, l.notify_error])));
     check("no request to GA4 was even attempted", ![...blocked].some((h) => /google-analytics|googletagmanager/.test(h)), "");
     check("blocked outside hosts (listed, not reached)", true, [...blocked].sort().join(", ") || "none");
 
@@ -269,8 +290,7 @@ export async function run() {
     check("run completed", false, e.message);
   } finally {
     await cleanup();
-    process.removeListener("SIGINT", onSignal);
-    process.removeListener("SIGTERM", onSignal);
+    for (const sg of SIGNALS) process.removeListener(sg, onSignal);
   }
   for (const c of results) log(`${c.ok ? "PASS" : "FAIL"}  ${c.name}${c.detail ? `: ${c.detail}` : ""}`);
   if (interrupted) { log(`PREVIEW E2E STOPPED by ${interrupted}; not a result`); return 130; }
@@ -279,4 +299,4 @@ export async function run() {
   return failed ? 1 : 0;
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) process.exit(await run());
+if (isEntry(import.meta.url)) process.exit(await run());
