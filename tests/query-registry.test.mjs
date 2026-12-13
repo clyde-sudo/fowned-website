@@ -45,7 +45,10 @@ export const stem = (w) => {
 export const semantic = (q) => {
   let s = exact(q);
   for (const [re, to] of ABBR) s = s.replace(re, to);
-  return [...new Set(s.split(" ").filter((w) => w && !STOP.has(w)).map(stem).filter(Boolean))].sort().join(" ");
+  let ws = s.split(" ").filter((w) => w && !STOP.has(w)).map(stem).filter(Boolean);
+  /* "local X" and "X for local businesses" ask the same thing. */
+  if (ws.includes("local")) ws = ws.filter((w) => w !== "business");
+  return [...new Set(ws)].sort().join(" ");
 };
 
 /* The "Primary query" sentence of a page's header comment: from the phrase
@@ -59,9 +62,12 @@ export const declared = (src) => {
   let inq = false, end = rest.length;
   for (let i = 0; i < rest.length; i++) {
     if (rest[i] === '"') inq = !inq;
-    else if (rest[i] === "." && !inq && /\s/.test(rest[i + 1] || " ")) { end = i; break; }
+    else if (rest[i] === "." && !inq && /\s/.test(rest[i + 1] || " ") && !/\b(e\.g|i\.e|etc|vs|cf|approx)$/i.test(rest.slice(0, i))) { end = i; break; }
   }
-  return [...rest.slice(0, end).matchAll(/"([^"]+)"/g)].map((m) => m[1].replace(/\s*\n\s*\*\s*/g, " "));
+  const span = rest.slice(0, end);
+  /* Claims are double-quoted; a single-quoted one would be invisible here. */
+  if (/(^|[\s(:,])'[^'\n]+'/.test(span)) return ["<single-quoted claim: use double quotes>"];
+  return [...span.matchAll(/"([^"]+)"/g)].map((m) => m[1].replace(/\s*\n\s*\*\s*/g, " "));
 };
 
 test("semantic key folds the cases it exists for", () => {
@@ -77,6 +83,8 @@ test("semantic key folds the cases it exists for", () => {
   assert.equal(semantic("does chat gpt give everyone the same answer"), semantic("does chatgpt give the same answer to everyone"));
   assert.equal(semantic("chatgpt's sources"), semantic("chatgpt sources"));
   assert.notEqual(semantic("local seo"), semantic("local ai seo"));
+  assert.equal(semantic("local geo audit"), semantic("geo audit for local business"));
+  assert.equal(semantic("local aeo"), semantic("aeo for local businesses"));
 });
 
 test("every entry is well formed", () => {
@@ -168,7 +176,7 @@ test("each page's declared primary queries are registered to that page", () => {
 
 test("a stale claim is still present, so the exception is removed once fixed", () => {
   for (const e of reg.entries.filter((x) => x.stale_claims)) {
-    assert.ok(e.reason, `${e.q}: stale_claims needs a reason`);
+    assert.ok(e.reason && e.reason.length > 20, `${e.q}: stale_claims needs a reason`);
     for (const path of e.stale_claims) {
       const src = pageSrc.find((t) => (t.match(/path: "([^"]+)"/) || [])[1] === path);
       const qs = (src && declared(src)) || [];

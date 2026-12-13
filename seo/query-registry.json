@@ -275,7 +275,8 @@
    "cluster": "c7-sources",
    "source": "pr-29",
    "status": "owned",
-   "note": "Search Console shows the local cited-by-ChatGPT phrasings on the sources guide (PR #29 query table, 2025-08-06..2026-12-03: 'how to get cited by chatgpt for local business' 4 impressions, position 91.3), and the standing content rule refreshes the page Google already shows. Distinct from chudi.dev's general 'how to get cited by chatgpt' by the local modifier. PR #29 stays a draft for this page."
+   "note": "Search Console shows the local cited-by-ChatGPT phrasings on the sources guide (PR #29 query table, 2025-08-06..2026-12-03: 'how to get cited by chatgpt for local business' 4 impressions, position 91.3), and the standing content rule refreshes the page Google already shows. Distinct from chudi.dev's general 'how to get cited by chatgpt' by the local modifier. PR #29 stays a draft for this page.",
+   "reason": "Boundary with page 21 (c4): this row is about being cited as a source in ChatGPT's answer, which the sources guide explains; page 21 owns being named as a recommendation ('how to get my business recommended in chatgpt', 'how to show up in chatgpt local results'). The semantic key cannot tell cited from recommended, so the line is recorded here. Evidence is thin: 4 impressions at position 91.3 over 2025-08-06..2026-12-03."
   },
   {
    "q": "ai seo audit for local business",
@@ -699,6 +700,14 @@
    "cluster": "c7-sources",
    "source": "pr-29",
    "status": "owned"
+  },
+  {
+   "q": "thrulead",
+   "owner": "/about/",
+   "cluster": "brand",
+   "source": "gsc-2026-11-13..2026-12-10",
+   "status": "owned",
+   "note": "ThruLead LLC is Fowned's parent organization (parentOrganization in src/layout.mjs; the /about/ FAQ 'Is Fowned part of ThruLead?'). Search Console: /about/ 13 impressions, position 6.2."
   }
  ],
  "dates": "Dates in this file are Pacific time (Search Console's zone).",
@@ -722,10 +731,6 @@
   {
    "q": "solutions stack up against each other. searches with",
    "reason": "Sentence fragment, not a human search (bot or AI fan-out)."
-  },
-  {
-   "q": "thrulead",
-   "reason": "Brand name of another company, shown on /about/; no job for Fowned."
   },
   {
    "q": "how to capture leads through chatgpt conversations",

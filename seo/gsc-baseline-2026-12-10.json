@@ -203,10 +203,10 @@
   },
   {
    "id": "geo-hub-discovery-fix-2026-10-02",
-   "pre_registered": "cluster queries move off the vs-guide onto page 29; reads 10-30 and 11-27 (source: PR #17 hold note and page 29's header comment; no checkpoint row exists)",
+   "pre_registered": "cluster queries move off the vs-guide onto page 29; reads 10-30 and 11-27 (dates from PR #15; no numeric threshold was stated and no checkpoint row exists)",
    "result": "'does my business need geo' did move: page 29 106 impressions (50.6), no vs-guide row. 'geo for local business(es)' did not: the vs-guide still leads (73 and 38 impressions) at positions 65 to 76, page 29 at 76 to 78.",
-   "verdict": "partial",
-   "note": "Registry assigns the family to page 29; the vs-guide keeps the comparison only."
+   "verdict": "inconclusive",
+   "note": "No threshold was pre-registered, so it cannot pass or fail. Direction: 'does my business need geo' moved to page 29; 'geo for local business(es)' did not. Registry assigns the family to page 29; the vs-guide keeps the comparison only."
   },
   {
    "id": "source-map-d90-2026-12-09",

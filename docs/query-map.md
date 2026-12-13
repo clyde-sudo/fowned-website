@@ -1,6 +1,6 @@
 # Fowned query universe (persisted 2026-09-06)
 
-**Superseded as the source of truth on 2026-12-13 by `seo/query-registry.json`**, enforced by `tests/query-registry.test.mjs`. The table below is the September starting point, kept for history. Where they disagree, the registry wins.
+**Superseded as the source of truth on 2026-12-12 by `seo/query-registry.json`**, enforced by `tests/query-registry.test.mjs`. The table below is the September starting point, kept for history. Where they disagree, the registry wins.
 
 Source of truth for keyword rows: OpenSEO project fowned.live, saved keywords, tags `c1`..`c7` and `owner:<path>`.
 Metrics: OpenSEO get_keyword_metrics, US, 2026-09-06. 13 of 50 queries carry Google Ads volume; the other 37 return no data (not zero demand, unmeasured).
