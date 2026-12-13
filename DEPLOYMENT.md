@@ -263,3 +263,20 @@ is set. Run it after any change to the lead path.
 
 `FOWNED_EVENT` lines are anonymous traffic. The two `FOWNED_LEAD_*` lines above
 are the ones worth alerting on.
+
+## Lead lifecycle (migration 0004, tools/lead-status.mjs, tools/funnel-report.mjs)
+
+Applying `migrations/0004_lead_lifecycle.sql` to the production `fowned-leads` D1 is a production schema change. It needs the operator's go. Apply it before the code that reads it is relied on:
+
+```
+npx --yes wrangler d1 execute fowned-leads --remote --file migrations/0004_lead_lifecycle.sql
+```
+
+Prove it with a read: `npx --yes wrangler d1 execute fowned-leads --remote --command "PRAGMA table_info(leads)"` lists `audit_delivered_at`, `qualified_at` and `disqualified_at`. Record the time it landed; the funnel report takes it as `--lifecycle-since`.
+
+- **Record a step after doing it.** Dry run is the default; `--apply` writes to production:
+  `node tools/lead-status.mjs <lead id> AUDIT_DELIVERED --by CHUDI [--note "..."] --apply`
+- **Funnel and delivery-promise report.** Read-only: SELECTs only, and no message text or contact leaves D1:
+  `node tools/funnel-report.mjs --since 2026-12-01 --until 2026-12-15 --lifecycle-since <ISO>`
+
+Before 0004 is applied, the report still runs and says delivery is UNMEASURED.
