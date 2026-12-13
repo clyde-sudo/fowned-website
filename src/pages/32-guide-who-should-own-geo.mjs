@@ -98,8 +98,8 @@ ${table(
     ["GPTBot", "Content that may be used for training", "200, the page was served"],
   ]
 )}
-      <p>You can run the same check on your own site with one line per crawler, such as <code>curl -sL -o /dev/null -w "%{http_code}\\n" -A "OAI-SearchBot" https://your-site.example/</code>, and read the number it prints. A 200 means the page was served. A 403 means the request was refused, often by a security setting at your host or on your site. That setting is a common reason the technical row needs whoever controls the website, and it is the first thing worth knowing before you pay anyone.</p>
-      <p>Also open <code>your-site.example/robots.txt</code> in a browser because a request made with curl ignores that file. Read every group that names the crawler; if none does, read every <code>User-agent: *</code> group. <code>Disallow: /</code> or <code>Disallow: /*</code> blocks the whole site unless an <code>Allow</code> line opens a path. <code>Disallow: /private</code> blocks addresses that start with <code>/private</code>. OpenAI says OAI-SearchBot and GPTBot follow robots.txt, and that robots.txt rules may not apply to ChatGPT-User, since a person starts that fetch. One check is a sample from one place on one day, sent from an ordinary machine and not from OpenAI's network. A security setting can treat the real crawler differently. The check shows the door was open to that request, and it does not show that ChatGPT will name you.</p>
+      <p>You can run the same check on your own site with one line per crawler, such as <code>curl -sL -o /dev/null -w "%{http_code}\\n" -A "OAI-SearchBot" https://your-site.example/</code>, and read the number it prints. A 200 means the page was served. A 403 means the request was refused, often by a security setting at your host or on your site, though that setting can treat the real crawler differently from a request sent from your own machine. That setting is a common reason the technical row needs whoever controls the website, and it is the first thing worth knowing before you pay anyone.</p>
+      <p>Also open <code>your-site.example/robots.txt</code> in a browser because a request made with curl ignores that file. If no file comes back, nothing is blocked. If the file returns a server error, a crawler that follows the standard treats the whole site as blocked. Read every group that names the crawler; if none does, read every <code>User-agent: *</code> group. An empty <code>Disallow:</code> line blocks nothing. <code>Disallow: /</code> or <code>Disallow: /*</code> blocks the whole site unless an <code>Allow</code> line in those groups is as long as the <code>Disallow</code> path or longer. <code>Disallow: /private</code> blocks addresses that start with <code>/private</code>. OpenAI says OAI-SearchBot and GPTBot follow robots.txt, and that robots.txt rules may not apply to ChatGPT-User, since a person starts that fetch. One check is a sample from one place on one day, sent from an ordinary machine and not from OpenAI's network. A security setting can treat the real crawler differently. The check shows the door was open to that request, and it does not show that ChatGPT will name you.</p>
     </div>
   </section>
 
@@ -123,7 +123,7 @@ ${answer(Q_TIME, A_TIME)}
 ${relatedGuides("/guides/who-should-own-geo-at-a-local-business/")}
 
 ${cta({
-  h: "Start with the part you can check today.",
+  h: "Start with the part that can be checked.",
   p: "The free audit checks whether your robots.txt allows search agents to retrieve your pages. A person emails it to you within 2 business days, and a call afterward is optional.",
   primary: { href: "/audit/", text: "Request my free audit →", ev: "guide_who_owns_geo" },
   secondary: { href: BOOK_HREF, text: "Book a call after the audit", ev: "guide_who_owns_geo_book", booking: true },
