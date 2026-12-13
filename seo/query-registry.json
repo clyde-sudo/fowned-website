@@ -1,0 +1,854 @@
+{
+ "version": 1,
+ "updated": "2026-12-12",
+ "property": "fowned.live",
+ "rules": [
+  "One owner per searcher job: exact and semantic duplicates (tests/query-registry.test.mjs) must share an owner unless a row carries distinct_from with a reason.",
+  "Owner is a built Fowned route, GAP (evidence post not yet built), quarantine (ambiguous, interim house only) or another property.",
+  "Fowned owns a query only with a local-business, my-business, near-me, agency/hire or leads modifier (portfolio map 2026-09-05); other queries route to citability.dev (measurement, tools, B2B audit) or chudi.dev (general and technical how-to).",
+  "Refresh before new pages; a new page needs a GAP row or a new registry row with evidence.",
+  "No edits to citability.dev or chudi.dev from this repo; other-property rows record where the job is routed.",
+  "Quarantine and GAP rows carry a reason and a review date. A stale_claims row names a page comment that disagrees and why it is not yet fixed."
+ ],
+ "entries": [
+  {
+   "q": "aeo services",
+   "owner": "/services/",
+   "cluster": "c1-hire-provider",
+   "source": "openseo-saved-2026-09-06",
+   "status": "owned"
+  },
+  {
+   "q": "aeo agency",
+   "owner": "/services/",
+   "cluster": "c1-hire-provider",
+   "source": "openseo-saved-2026-09-06",
+   "status": "owned"
+  },
+  {
+   "q": "ai seo agency",
+   "owner": "/services/",
+   "cluster": "c1-hire-provider",
+   "source": "openseo-saved-2026-09-06",
+   "status": "owned"
+  },
+  {
+   "q": "geo agency",
+   "owner": "/services/",
+   "cluster": "c1-hire-provider",
+   "source": "openseo-saved-2026-09-06",
+   "status": "owned"
+  },
+  {
+   "q": "ai seo services",
+   "owner": "/services/",
+   "cluster": "c1-hire-provider",
+   "source": "openseo-saved-2026-09-06",
+   "status": "owned"
+  },
+  {
+   "q": "ai search optimization agency",
+   "owner": "/services/",
+   "cluster": "c1-hire-provider",
+   "source": "openseo-saved-2026-09-06",
+   "status": "owned"
+  },
+  {
+   "q": "generative engine optimization services",
+   "owner": "/services/",
+   "cluster": "c1-hire-provider",
+   "source": "openseo-saved-2026-09-06",
+   "status": "owned"
+  },
+  {
+   "q": "generative engine optimization company",
+   "owner": "/services/",
+   "cluster": "c1-hire-provider",
+   "source": "openseo-saved-2026-09-06",
+   "status": "owned"
+  },
+  {
+   "q": "ai visibility services",
+   "owner": "/services/",
+   "cluster": "c1-hire-provider",
+   "source": "openseo-saved-2026-09-06",
+   "status": "owned"
+  },
+  {
+   "q": "llm seo agency",
+   "owner": "/services/",
+   "cluster": "c1-hire-provider",
+   "source": "openseo-saved-2026-09-06",
+   "status": "owned"
+  },
+  {
+   "q": "generative engine optimization agency",
+   "owner": "/services/",
+   "cluster": "c1-hire-provider",
+   "source": "openseo-saved-2026-09-06",
+   "status": "owned"
+  },
+  {
+   "q": "ai visibility agency",
+   "owner": "/services/",
+   "cluster": "c1-hire-provider",
+   "source": "openseo-saved-2026-09-06",
+   "status": "owned"
+  },
+  {
+   "q": "geo services",
+   "owner": "/services/",
+   "cluster": "c1-hire-provider",
+   "source": "openseo-saved-2026-09-06",
+   "status": "owned"
+  },
+  {
+   "q": "chatgpt seo for local businesses",
+   "owner": "/guides/geo-for-local-businesses/",
+   "cluster": "c2-local-ai-visibility",
+   "source": "openseo-saved-2026-09-06",
+   "status": "owned",
+   "note": "Moved 2026-12-12 from /ai-visibility/ (2026-09-06 map): the registry folds ai seo, aeo, llm seo and generative engine optimization into one discipline (see tests/query-registry.test.mjs), so this is the same job as 'geo for local businesses', owned by the page built for it."
+  },
+  {
+   "q": "local ai seo",
+   "owner": "/guides/geo-for-local-businesses/",
+   "cluster": "c2-local-ai-visibility",
+   "source": "openseo-saved-2026-09-06",
+   "status": "owned",
+   "note": "Moved 2026-12-12 from /ai-visibility/ (2026-09-06 map): the registry folds ai seo, aeo, llm seo and generative engine optimization into one discipline (see tests/query-registry.test.mjs), so this is the same job as 'geo for local businesses', owned by the page built for it."
+  },
+  {
+   "q": "ai seo for local businesses",
+   "owner": "/guides/geo-for-local-businesses/",
+   "cluster": "c2-local-ai-visibility",
+   "source": "openseo-saved-2026-09-06",
+   "status": "owned",
+   "note": "Moved 2026-12-12 from /ai-visibility/ (2026-09-06 map): the registry folds ai seo, aeo, llm seo and generative engine optimization into one discipline (see tests/query-registry.test.mjs), so this is the same job as 'geo for local businesses', owned by the page built for it."
+  },
+  {
+   "q": "ai visibility for local businesses",
+   "owner": "/ai-visibility/",
+   "cluster": "c2-local-ai-visibility",
+   "source": "openseo-saved-2026-09-06",
+   "status": "owned",
+   "note": "Stays on /ai-visibility/: the outcome term (being visible), not the discipline. Not folded with geo/aeo by the semantic key. Revisit if Search Console shows it on page 29."
+  },
+  {
+   "q": "geo for local businesses",
+   "owner": "/guides/geo-for-local-businesses/",
+   "cluster": "c2-local-ai-visibility",
+   "source": "openseo-saved-2026-09-06",
+   "status": "owned",
+   "note": "Moved 2026-12-12 from /ai-visibility/ (2026-09-06 map). Search Console 2026-11-13..12-10: vs-guide 73 impressions (75.5), page 29 66 (76), /geo/ 12 (71.2)."
+  },
+  {
+   "q": "aeo for local businesses",
+   "owner": "/guides/geo-for-local-businesses/",
+   "cluster": "c2-local-ai-visibility",
+   "source": "openseo-saved-2026-09-06",
+   "status": "owned",
+   "note": "Moved 2026-12-12 from /ai-visibility/ (2026-09-06 map). Search Console 2026-11-13..12-10: shown only on the vs-guide (43 impressions, position 51)."
+  },
+  {
+   "q": "generative engine optimization for local business",
+   "owner": "/guides/geo-for-local-businesses/",
+   "cluster": "c2-local-ai-visibility",
+   "source": "openseo-saved-2026-09-06",
+   "status": "owned",
+   "note": "Moved 2026-12-12 from /ai-visibility/ (2026-09-06 map). No Search Console row in 2026-11-13..12-10."
+  },
+  {
+   "q": "geo for local business",
+   "owner": "/guides/geo-for-local-businesses/",
+   "cluster": "c2-local-ai-visibility",
+   "source": "gsc-2026-11-13..2026-12-10",
+   "status": "owned",
+   "note": "Search Console 2026-11-13..12-10: vs-guide 38 (64.9), /geo/ 7 (90.1), page 29 6 (77.8)."
+  },
+  {
+   "q": "does my business need geo",
+   "owner": "/guides/geo-for-local-businesses/",
+   "cluster": "c2-local-ai-visibility",
+   "source": "gsc-2026-11-13..2026-12-10",
+   "status": "owned",
+   "note": "Search Console 2026-11-13..12-10: page 29 106 (50.6), /geo/ 11 (69.2)."
+  },
+  {
+   "q": "local aeo",
+   "owner": "/guides/geo-for-local-businesses/",
+   "cluster": "c2-local-ai-visibility",
+   "source": "page-source-comment",
+   "status": "owned",
+   "note": "Search Console 2026-11-13..12-10: vs-guide 34 (77.3); page 29's comment claims it."
+  },
+  {
+   "q": "why is my business not showing up in ai search",
+   "owner": "/answers/why-my-business-is-not-showing-up-on-chatgpt/",
+   "cluster": "c3-why-missing",
+   "source": "openseo-saved-2026-09-06",
+   "status": "owned"
+  },
+  {
+   "q": "why is my business not showing up in chatgpt",
+   "owner": "/answers/why-my-business-is-not-showing-up-on-chatgpt/",
+   "cluster": "c3-why-missing",
+   "source": "openseo-saved-2026-09-06",
+   "status": "owned"
+  },
+  {
+   "q": "why does ai recommend another local business",
+   "owner": "/answers/why-my-business-is-not-showing-up-on-chatgpt/",
+   "cluster": "c3-why-missing",
+   "source": "openseo-saved-2026-09-06",
+   "status": "owned"
+  },
+  {
+   "q": "why is chatgpt not recommending my business",
+   "owner": "/answers/why-my-business-is-not-showing-up-on-chatgpt/",
+   "cluster": "c3-why-missing",
+   "source": "openseo-saved-2026-09-06",
+   "status": "owned"
+  },
+  {
+   "q": "why does chatgpt recommend my competitors",
+   "owner": "/answers/why-my-business-is-not-showing-up-on-chatgpt/",
+   "cluster": "c3-why-missing",
+   "source": "openseo-saved-2026-09-06",
+   "status": "owned"
+  },
+  {
+   "q": "how to get your business listed in chatgpt",
+   "owner": "/answers/how-to-get-your-business-listed-in-chatgpt/",
+   "cluster": "c4-become-recommended",
+   "source": "openseo-saved-2026-09-06",
+   "status": "owned"
+  },
+  {
+   "q": "how to get my business recommended by ai",
+   "owner": "/answers/how-to-get-chatgpt-to-recommend-my-business/",
+   "cluster": "c4-become-recommended",
+   "source": "openseo-saved-2026-09-06",
+   "status": "owned"
+  },
+  {
+   "q": "how to improve chatgpt visibility",
+   "owner": "chudi.dev",
+   "cluster": "c4-become-recommended",
+   "source": "openseo-saved-2026-09-06",
+   "status": "other-property",
+   "reason": "No local modifier; general how-to-optimize is chudi.dev's technical lane in the portfolio map. Moved 2026-12-12 from the Sep Fowned map."
+  },
+  {
+   "q": "how to appear in ai search",
+   "owner": "chudi.dev",
+   "cluster": "c4-become-recommended",
+   "source": "openseo-saved-2026-09-06",
+   "status": "other-property",
+   "reason": "No local modifier; general how-to-optimize is chudi.dev's technical lane in the portfolio map. Moved 2026-12-12 from the Sep Fowned map."
+  },
+  {
+   "q": "how to get my business recommended in chatgpt",
+   "owner": "/answers/how-to-get-chatgpt-to-recommend-my-business/",
+   "cluster": "c4-become-recommended",
+   "source": "openseo-saved-2026-09-06",
+   "status": "owned"
+  },
+  {
+   "q": "how to get cited by chatgpt",
+   "owner": "chudi.dev",
+   "cluster": "c4-become-recommended",
+   "source": "openseo-saved-2026-09-06",
+   "status": "other-property",
+   "reason": "Portfolio map row: chudi.dev /blog/how-to-get-cited-by-chatgpt-geo-guide keeps the general guide; Fowned takes the local-business framing. Moved 2026-12-12 from the Sep Fowned map."
+  },
+  {
+   "q": "how to show up in chatgpt local results",
+   "owner": "/answers/how-to-get-chatgpt-to-recommend-my-business/",
+   "cluster": "c4-become-recommended",
+   "source": "openseo-saved-2026-09-06",
+   "status": "owned"
+  },
+  {
+   "q": "how does a local business get cited by chatgpt",
+   "owner": "/guides/what-sources-chatgpt-uses-to-recommend-local-businesses/",
+   "cluster": "c7-sources",
+   "source": "pr-29",
+   "status": "owned",
+   "note": "Search Console shows the local cited-by-ChatGPT phrasings on the sources guide (PR #29 query table, 2025-08-06..2026-12-03: 'how to get cited by chatgpt for local business' 4 impressions, position 91.3), and the standing content rule refreshes the page Google already shows. Distinct from chudi.dev's general 'how to get cited by chatgpt' by the local modifier. PR #29 stays a draft for this page.",
+   "reason": "Boundary with page 21 (c4): this row is about being cited as a source in ChatGPT's answer, which the sources guide explains; page 21 owns being named as a recommendation ('how to get my business recommended in chatgpt', 'how to show up in chatgpt local results'). The semantic key cannot tell cited from recommended, so the line is recorded here. Evidence is thin: 4 impressions at position 91.3 over 2025-08-06..2026-12-03."
+  },
+  {
+   "q": "ai seo audit for local business",
+   "owner": "/guides/ai-visibility-audit-for-local-businesses/",
+   "cluster": "c5-audit-intent",
+   "source": "openseo-saved-2026-09-06",
+   "status": "owned"
+  },
+  {
+   "q": "geo audit for local business",
+   "owner": "/guides/ai-visibility-audit-for-local-businesses/",
+   "cluster": "c5-audit-intent",
+   "source": "openseo-saved-2026-09-06",
+   "status": "owned"
+  },
+  {
+   "q": "ai search visibility audit",
+   "owner": "citability.dev",
+   "cluster": "c5-audit-intent",
+   "source": "openseo-saved-2026-09-06",
+   "status": "other-property",
+   "reason": "No local or my-business modifier: same job as 'ai visibility audit', which the portfolio map gives Citability (B2B audit framing). Moved 2026-12-12 from the Sep Fowned map."
+  },
+  {
+   "q": "ai visibility audit for local business",
+   "owner": "/guides/ai-visibility-audit-for-local-businesses/",
+   "cluster": "c5-audit-intent",
+   "source": "openseo-saved-2026-09-06",
+   "status": "owned"
+  },
+  {
+   "q": "chatgpt visibility audit for business",
+   "owner": "citability.dev",
+   "cluster": "c5-audit-intent",
+   "source": "openseo-saved-2026-09-06",
+   "status": "other-property",
+   "reason": "'for business' is the B2B audit framing; the map's Fowned modifiers are local business and my business. Moved 2026-12-12 from the Sep Fowned map."
+  },
+  {
+   "q": "is my business visible in chatgpt",
+   "owner": "/guides/ai-visibility-audit-for-local-businesses/",
+   "cluster": "c5-audit-intent",
+   "source": "openseo-saved-2026-09-06",
+   "status": "owned"
+  },
+  {
+   "q": "how do i know if chatgpt mentions my business",
+   "owner": "/guides/ai-visibility-audit-for-local-businesses/",
+   "cluster": "c5-audit-intent",
+   "source": "openseo-saved-2026-09-06",
+   "status": "owned"
+  },
+  {
+   "q": "local seo vs geo",
+   "owner": "/guides/local-seo-vs-geo-vs-aeo/",
+   "cluster": "c6-local-seo-bridge",
+   "source": "openseo-saved-2026-09-06",
+   "status": "owned"
+  },
+  {
+   "q": "local seo vs aeo",
+   "owner": "/guides/local-seo-vs-geo-vs-aeo/",
+   "cluster": "c6-local-seo-bridge",
+   "source": "openseo-saved-2026-09-06",
+   "status": "owned"
+  },
+  {
+   "q": "geo vs seo vs aeo",
+   "owner": "/guides/local-seo-vs-geo-vs-aeo/",
+   "cluster": "c6-local-seo-bridge",
+   "source": "openseo-saved-2026-09-06",
+   "status": "owned"
+  },
+  {
+   "q": "does local seo help chatgpt visibility",
+   "owner": "/guides/local-seo-vs-geo-vs-aeo/",
+   "cluster": "c6-local-seo-bridge",
+   "source": "openseo-saved-2026-09-06",
+   "status": "owned"
+  },
+  {
+   "q": "local seo vs geo vs aeo",
+   "owner": "/guides/local-seo-vs-geo-vs-aeo/",
+   "cluster": "c6-local-seo-bridge",
+   "source": "page-source-comment",
+   "status": "owned"
+  },
+  {
+   "q": "geo vs aeo for local business",
+   "owner": "/guides/local-seo-vs-geo-vs-aeo/",
+   "cluster": "c6-local-seo-bridge",
+   "source": "page-source-comment",
+   "status": "owned"
+  },
+  {
+   "q": "geo local seo",
+   "owner": "/guides/local-seo-vs-geo-vs-aeo/",
+   "cluster": "c6-local-seo-bridge",
+   "source": "gsc-2026-11-13..2026-12-10",
+   "status": "owned"
+  },
+  {
+   "q": "seo vs aeo for local businesses",
+   "owner": "/guides/local-seo-vs-geo-vs-aeo/",
+   "cluster": "c6-local-seo-bridge",
+   "source": "gsc-2026-11-13..2026-12-10",
+   "status": "owned"
+  },
+  {
+   "q": "does google business profile affect chatgpt",
+   "owner": "GAP",
+   "cluster": "c6-local-seo-bridge",
+   "source": "openseo-saved-2026-09-06",
+   "status": "gap",
+   "reason": "Evidence post not yet built (GBP and reviews, one post). Needs original evidence first (mandate s4).",
+   "review_by": "2027-01-24"
+  },
+  {
+   "q": "do reviews affect chatgpt recommendations",
+   "owner": "GAP",
+   "cluster": "c6-local-seo-bridge",
+   "source": "openseo-saved-2026-09-06",
+   "status": "gap",
+   "reason": "Evidence post not yet built (GBP and reviews, one post). Needs original evidence first (mandate s4).",
+   "review_by": "2027-01-24"
+  },
+  {
+   "q": "what sources does chatgpt use for local businesses",
+   "owner": "/guides/what-sources-chatgpt-uses-to-recommend-local-businesses/",
+   "cluster": "c7-sources",
+   "source": "openseo-saved-2026-09-06",
+   "status": "owned"
+  },
+  {
+   "q": "how does chatgpt find local businesses",
+   "owner": "/guides/what-sources-chatgpt-uses-to-recommend-local-businesses/",
+   "cluster": "c7-sources",
+   "source": "openseo-saved-2026-09-06",
+   "status": "owned"
+  },
+  {
+   "q": "what sources does chatgpt use to recommend local businesses",
+   "owner": "/guides/what-sources-chatgpt-uses-to-recommend-local-businesses/",
+   "cluster": "c7-sources",
+   "source": "page-source-comment",
+   "status": "owned"
+  },
+  {
+   "q": "do local citations affect ai search",
+   "owner": "GAP",
+   "cluster": "c7-sources",
+   "source": "openseo-saved-2026-09-06",
+   "status": "gap",
+   "reason": "Evidence posts not yet built (directories and citations; schema). Finish the source-map research first (mandate s4).",
+   "review_by": "2027-01-24"
+  },
+  {
+   "q": "do business directories affect chatgpt recommendations",
+   "owner": "GAP",
+   "cluster": "c7-sources",
+   "source": "openseo-saved-2026-09-06",
+   "status": "gap",
+   "reason": "Evidence posts not yet built (directories and citations; schema). Finish the source-map research first (mandate s4).",
+   "review_by": "2027-01-24"
+  },
+  {
+   "q": "does schema help local businesses appear in ai search",
+   "owner": "GAP",
+   "cluster": "c7-sources",
+   "source": "openseo-saved-2026-09-06",
+   "status": "gap",
+   "reason": "Evidence posts not yet built (directories and citations; schema). Finish the source-map research first (mandate s4).",
+   "review_by": "2027-01-24"
+  },
+  {
+   "q": "how do i know which leads found me from chatgpt?",
+   "owner": "/guides/how-to-track-leads-from-chatgpt/",
+   "cluster": "attribution",
+   "source": "page-source-comment",
+   "status": "owned"
+  },
+  {
+   "q": "how to track leads from chatgpt",
+   "owner": "/guides/how-to-track-leads-from-chatgpt/",
+   "cluster": "attribution",
+   "source": "page-source-comment",
+   "status": "owned"
+  },
+  {
+   "q": "why does chatgpt give different answers to the same question",
+   "owner": "/guides/why-chatgpt-gives-different-answers/",
+   "cluster": "recommendation-behaviour",
+   "source": "page-source-comment",
+   "status": "owned"
+  },
+  {
+   "q": "does chatgpt give the same answer to everyone",
+   "owner": "/guides/why-chatgpt-gives-different-answers/",
+   "cluster": "recommendation-behaviour",
+   "source": "gsc-2026-11-13..2026-12-10",
+   "status": "owned"
+  },
+  {
+   "q": "track my business in chatgpt",
+   "owner": "/guides/chatgpt-tracking-for-local-businesses/",
+   "cluster": "local-presence-tracking",
+   "source": "gsc-2026-11-13..2026-12-10",
+   "status": "owned"
+  },
+  {
+   "q": "chatgpt tracking for local businesses",
+   "owner": "/guides/chatgpt-tracking-for-local-businesses/",
+   "cluster": "local-presence-tracking",
+   "source": "page-url-and-title",
+   "status": "owned"
+  },
+  {
+   "q": "how to track your business in chatgpt",
+   "owner": "/guides/chatgpt-tracking-for-local-businesses/",
+   "cluster": "local-presence-tracking",
+   "source": "page-url-and-title",
+   "status": "owned"
+  },
+  {
+   "q": "chatgpt tracking",
+   "owner": "quarantine",
+   "cluster": "local-presence-tracking",
+   "source": "gsc-2026-11-13..2026-12-10",
+   "status": "quarantine",
+   "interim_house": "/guides/chatgpt-tracking-for-local-businesses/",
+   "reason": "Ambiguous head term. SERP 2026-12-12 (US desktop): page 1 splits between privacy questions (is ChatGPT tracking me) and lists of tracking tools; no local-business guide. Tool intent is Citability's lane (portfolio map: track, monitor, tool), but Citability has no page and no Search Console row for it. PR #25 pre-registered page 31 at position 30 or better by day 28; read 2026-12-12: 28-day average position 53.3 (459 impressions), miss. This reverses the 2026-11-11 application of the refresh-or-spoke rule in docs/query-map.md (page 31 takes the group), pending the operator's review on review_by. Page 31 keeps its existing text as the interim house. No Fowned page adds the bare phrase, and page 31 gets no new edits aimed at it until review.",
+   "review_by": "2027-01-13"
+  },
+  {
+   "q": "tracking chatgpt",
+   "owner": "quarantine",
+   "cluster": "local-presence-tracking",
+   "source": "gsc-2026-11-13..2026-12-10",
+   "status": "quarantine",
+   "interim_house": "/guides/chatgpt-tracking-for-local-businesses/",
+   "reason": "Ambiguous head term. SERP 2026-12-12 (US desktop): page 1 splits between privacy questions (is ChatGPT tracking me) and lists of tracking tools; no local-business guide. Tool intent is Citability's lane (portfolio map: track, monitor, tool), but Citability has no page and no Search Console row for it. PR #25 pre-registered page 31 at position 30 or better by day 28; read 2026-12-12: 28-day average position 53.3 (459 impressions), miss. This reverses the 2026-11-11 application of the refresh-or-spoke rule in docs/query-map.md (page 31 takes the group), pending the operator's review on review_by. Page 31 keeps its existing text as the interim house. No Fowned page adds the bare phrase, and page 31 gets no new edits aimed at it until review.",
+   "review_by": "2027-01-13"
+  },
+  {
+   "q": "track chatgpt",
+   "owner": "quarantine",
+   "cluster": "local-presence-tracking",
+   "source": "gsc-2026-11-13..2026-12-10",
+   "status": "quarantine",
+   "interim_house": "/guides/chatgpt-tracking-for-local-businesses/",
+   "reason": "Ambiguous head term. SERP 2026-12-12 (US desktop): page 1 splits between privacy questions (is ChatGPT tracking me) and lists of tracking tools; no local-business guide. Tool intent is Citability's lane (portfolio map: track, monitor, tool), but Citability has no page and no Search Console row for it. PR #25 pre-registered page 31 at position 30 or better by day 28; read 2026-12-12: 28-day average position 53.3 (459 impressions), miss. This reverses the 2026-11-11 application of the refresh-or-spoke rule in docs/query-map.md (page 31 takes the group), pending the operator's review on review_by. Page 31 keeps its existing text as the interim house. No Fowned page adds the bare phrase, and page 31 gets no new edits aimed at it until review.",
+   "review_by": "2027-01-13"
+  },
+  {
+   "q": "gpt tracking",
+   "owner": "quarantine",
+   "cluster": "local-presence-tracking",
+   "source": "gsc-2026-11-13..2026-12-10",
+   "status": "quarantine",
+   "interim_house": "/guides/chatgpt-tracking-for-local-businesses/",
+   "reason": "Ambiguous head term. SERP 2026-12-12 (US desktop): page 1 splits between privacy questions (is ChatGPT tracking me) and lists of tracking tools; no local-business guide. Tool intent is Citability's lane (portfolio map: track, monitor, tool), but Citability has no page and no Search Console row for it. PR #25 pre-registered page 31 at position 30 or better by day 28; read 2026-12-12: 28-day average position 53.3 (459 impressions), miss. This reverses the 2026-11-11 application of the refresh-or-spoke rule in docs/query-map.md (page 31 takes the group), pending the operator's review on review_by. Page 31 keeps its existing text as the interim house. No Fowned page adds the bare phrase, and page 31 gets no new edits aimed at it until review.",
+   "review_by": "2027-01-13"
+  },
+  {
+   "q": "chatgpt search tracking",
+   "owner": "quarantine",
+   "cluster": "local-presence-tracking",
+   "source": "page-source-comment",
+   "status": "quarantine",
+   "interim_house": "/guides/chatgpt-tracking-for-local-businesses/",
+   "reason": "Ambiguous head term. SERP 2026-12-12 (US desktop): page 1 splits between privacy questions (is ChatGPT tracking me) and lists of tracking tools; no local-business guide. Tool intent is Citability's lane (portfolio map: track, monitor, tool), but Citability has no page and no Search Console row for it. PR #25 pre-registered page 31 at position 30 or better by day 28; read 2026-12-12: 28-day average position 53.3 (459 impressions), miss. This reverses the 2026-11-11 application of the refresh-or-spoke rule in docs/query-map.md (page 31 takes the group), pending the operator's review on review_by. Page 31 keeps its existing text as the interim house. No Fowned page adds the bare phrase, and page 31 gets no new edits aimed at it until review.",
+   "review_by": "2027-01-13"
+  },
+  {
+   "q": "chatgpt presence tracker",
+   "owner": "quarantine",
+   "cluster": "local-presence-tracking",
+   "source": "gsc-2026-11-13..2026-12-10",
+   "status": "quarantine",
+   "interim_house": "/guides/chatgpt-tracking-for-local-businesses/",
+   "reason": "Ambiguous head term. SERP 2026-12-12 (US desktop): page 1 splits between privacy questions (is ChatGPT tracking me) and lists of tracking tools; no local-business guide. Tool intent is Citability's lane (portfolio map: track, monitor, tool), but Citability has no page and no Search Console row for it. PR #25 pre-registered page 31 at position 30 or better by day 28; read 2026-12-12: 28-day average position 53.3 (459 impressions), miss. This reverses the 2026-11-11 application of the refresh-or-spoke rule in docs/query-map.md (page 31 takes the group), pending the operator's review on review_by. Page 31 keeps its existing text as the interim house. No Fowned page adds the bare phrase, and page 31 gets no new edits aimed at it until review.",
+   "review_by": "2027-01-13"
+  },
+  {
+   "q": "who should own geo at a local business",
+   "owner": "/guides/who-should-own-geo-at-a-local-business/",
+   "cluster": "geo-ownership",
+   "source": "page-title",
+   "status": "owned"
+  },
+  {
+   "q": "who should own geo in my organization? free",
+   "owner": "/guides/who-should-own-geo-at-a-local-business/",
+   "cluster": "geo-ownership",
+   "source": "page-source-comment",
+   "status": "owned"
+  },
+  {
+   "q": "how to choose an ai seo agency",
+   "owner": "/guides/how-to-choose-an-ai-seo-agency-for-a-local-business/",
+   "cluster": "c1-hire-provider",
+   "source": "page-source-comment",
+   "status": "owned"
+  },
+  {
+   "q": "how to choose a geo agency",
+   "owner": "/guides/how-to-choose-an-ai-seo-agency-for-a-local-business/",
+   "cluster": "c1-hire-provider",
+   "source": "pr-24",
+   "status": "owned"
+  },
+  {
+   "q": "do i need a separate geo agency",
+   "owner": "/guides/how-to-choose-an-ai-seo-agency-for-a-local-business/",
+   "cluster": "c1-hire-provider",
+   "source": "pr-24",
+   "status": "owned"
+  },
+  {
+   "q": "what is geo for a local business",
+   "owner": "/geo/",
+   "cluster": "definition",
+   "source": "page-title",
+   "status": "owned",
+   "distinct_from": "geo for local businesses",
+   "reason": "Definition (what GEO is) versus decision (does my business need it, how to start). Portfolio map 2026-09-05 gives /geo/ the definitional query; page 29 owns the qualification family. Search Console 2026-11-13..12-10 shows /geo/ for 'geo for local businesses' (12 impressions, position 71.2): /geo/ should link to page 29 for that phrase and not add it."
+  },
+  {
+   "q": "fowned",
+   "owner": "/",
+   "cluster": "brand",
+   "source": "gsc-2026-11-13..2026-12-10",
+   "status": "owned"
+  },
+  {
+   "q": "best ai visibility tracker",
+   "owner": "citability.dev",
+   "cluster": "other-property",
+   "source": "portfolio-map-2026-09-05",
+   "status": "other-property",
+   "reason": "tool comparison (measurement)"
+  },
+  {
+   "q": "best chatgpt tracking tools",
+   "owner": "citability.dev",
+   "cluster": "other-property",
+   "source": "portfolio-map-2026-09-05",
+   "status": "other-property",
+   "reason": "tool comparison (measurement)"
+  },
+  {
+   "q": "ai visibility audit",
+   "owner": "citability.dev",
+   "cluster": "other-property",
+   "source": "portfolio-map-2026-09-05",
+   "status": "other-property",
+   "reason": "B2B audit; Fowned keeps the 'for local business' modifier"
+  },
+  {
+   "q": "geo audit",
+   "owner": "citability.dev",
+   "cluster": "other-property",
+   "source": "portfolio-map-2026-09-05",
+   "status": "other-property",
+   "reason": "Citability /geo-audit, 639 impressions position 14.7 (mandate baseline)"
+  },
+  {
+   "q": "how to measure ai citation rate",
+   "owner": "citability.dev",
+   "cluster": "other-property",
+   "source": "portfolio-map-2026-09-05",
+   "status": "other-property",
+   "reason": "measurement methodology"
+  },
+  {
+   "q": "aeo answer engine optimization explained",
+   "owner": "chudi.dev",
+   "cluster": "other-property",
+   "source": "portfolio-map-2026-09-05",
+   "status": "other-property",
+   "reason": "general AEO definition, practitioner register"
+  },
+  {
+   "q": "geo agency for local business",
+   "owner": "/services/",
+   "cluster": "c1-hire-provider",
+   "source": "portfolio-map-2026-09-05",
+   "status": "owned",
+   "stale_claims": [
+    "/guides/how-to-choose-an-ai-seo-agency-for-a-local-business/"
+   ],
+   "reason": "Portfolio map names this the /services/ primary (hire intent). Page 26's header comment also claims it; that comment is fixed on the page's next content edit, because a comment-only commit moves its dateModified."
+  },
+  {
+   "q": "what does an ai visibility audit check",
+   "owner": "/guides/ai-visibility-audit-for-local-businesses/",
+   "cluster": "c5-audit-intent",
+   "source": "page-source-comment",
+   "status": "owned"
+  },
+  {
+   "q": "tools that track chatgpt",
+   "owner": "quarantine",
+   "cluster": "local-presence-tracking",
+   "source": "page-source-comment",
+   "status": "quarantine",
+   "interim_house": "/guides/chatgpt-tracking-for-local-businesses/",
+   "reason": "Tool intent (which tools track ChatGPT) is Citability's lane in the portfolio map, and Citability has no page or Search Console row for it. Page 31 keeps its existing text as the interim house; no new targeting.",
+   "review_by": "2027-01-13"
+  },
+  {
+   "q": "how do i choose an seo agency for aeo visibility?",
+   "owner": "/guides/how-to-choose-an-ai-seo-agency-for-a-local-business/",
+   "cluster": "c1-hire-provider",
+   "source": "gsc-2026-11-13..2026-12-10",
+   "status": "owned"
+  },
+  {
+   "q": "how to get cited by chatgpt for local business",
+   "owner": "/guides/what-sources-chatgpt-uses-to-recommend-local-businesses/",
+   "cluster": "c7-sources",
+   "source": "pr-29",
+   "status": "owned"
+  },
+  {
+   "q": "thrulead",
+   "owner": "/about/",
+   "cluster": "brand",
+   "source": "gsc-2026-11-13..2026-12-10",
+   "status": "owned",
+   "note": "ThruLead LLC is Fowned's parent organization (parentOrganization in src/layout.mjs; the /about/ FAQ 'Is Fowned part of ThruLead?'). Search Console: /about/ 13 impressions, position 6.2."
+  }
+ ],
+ "dates": "Dates in this file are Pacific time (Search Console's zone).",
+ "declaring_pages": [
+  "/guides/ai-visibility-audit-for-local-businesses/",
+  "/guides/chatgpt-tracking-for-local-businesses/",
+  "/guides/geo-for-local-businesses/",
+  "/guides/how-to-choose-an-ai-seo-agency-for-a-local-business/",
+  "/guides/how-to-track-leads-from-chatgpt/",
+  "/guides/local-seo-vs-geo-vs-aeo/",
+  "/guides/what-sources-chatgpt-uses-to-recommend-local-businesses/",
+  "/guides/who-should-own-geo-at-a-local-business/",
+  "/guides/why-chatgpt-gives-different-answers/"
+ ],
+ "undeclared_pages_note": "Pages 00-22 have no 'Primary query' header comment; this registry is their only ownership record. Adding comments would move each page's dateModified, so they are added on each page's next content edit.",
+ "ignored_queries": [
+  {
+   "q": "ai seo voor finance local",
+   "reason": "Dutch-language finance query; not this market."
+  },
+  {
+   "q": "solutions stack up against each other. searches with",
+   "reason": "Sentence fragment, not a human search (bot or AI fan-out)."
+  },
+  {
+   "q": "how to capture leads through chatgpt conversations",
+   "reason": "Different job (capturing leads inside ChatGPT, not attributing them); 3 impressions; no Fowned page serves it. Revisit at 20 per 28 days."
+  }
+ ],
+ "clusters": {
+  "c1-hire-provider": {
+   "audience": "local service business owner or marketing lead ready to hire",
+   "funnel_stage": "BOFU",
+   "serp_intent": "commercial",
+   "commercial_destination": "/audit/ then booking",
+   "competitors": "not yet collected (Phase 2: SERP pull per cluster)",
+   "evidence": "OpenSEO volumes 2026-09-06; Search Console rows"
+  },
+  "c2-local-ai-visibility": {
+   "audience": "local service business owner",
+   "funnel_stage": "TOFU",
+   "serp_intent": "informational (qualification)",
+   "commercial_destination": "/audit/",
+   "competitors": "SERP 2026-12-12 US desktop: trimarkdigital.com, bigeyeagency.com, searchlabdigital.com, blckalpaca.at, thebizyshop.com, webaloha.co, geoboom.io, thebusinessrover.com, plus a Reddit thread.",
+   "evidence": "Search Console rows in seo/gsc-query-page-2026-11-13_2026-12-10.json"
+  },
+  "c3-why-missing": {
+   "audience": "local service business owner who checked ChatGPT and is missing",
+   "funnel_stage": "MOFU",
+   "serp_intent": "informational (diagnosis)",
+   "commercial_destination": "/audit/",
+   "competitors": "not yet collected (Phase 2: SERP pull per cluster)",
+   "evidence": "OpenSEO saved keywords 2026-09-06"
+  },
+  "c4-become-recommended": {
+   "audience": "local service business owner",
+   "funnel_stage": "MOFU",
+   "serp_intent": "informational (how-to)",
+   "commercial_destination": "/audit/",
+   "competitors": "not yet collected (Phase 2: SERP pull per cluster)",
+   "evidence": "OpenSEO saved keywords 2026-09-06"
+  },
+  "c5-audit-intent": {
+   "audience": "local service business owner comparing audits",
+   "funnel_stage": "MOFU",
+   "serp_intent": "informational to commercial",
+   "commercial_destination": "/audit/",
+   "competitors": "not yet collected (Phase 2: SERP pull per cluster)",
+   "evidence": "OpenSEO saved keywords 2026-09-06; portfolio map"
+  },
+  "c6-local-seo-bridge": {
+   "audience": "local service business owner with a local SEO budget",
+   "funnel_stage": "TOFU",
+   "serp_intent": "informational (comparison)",
+   "commercial_destination": "/audit/",
+   "competitors": "not yet collected (Phase 2: SERP pull per cluster)",
+   "evidence": "OpenSEO 2026-09-06; Search Console rows"
+  },
+  "c7-sources": {
+   "audience": "local service business owner",
+   "funnel_stage": "TOFU",
+   "serp_intent": "informational",
+   "commercial_destination": "/audit/",
+   "competitors": "not yet collected (Phase 2: SERP pull per cluster)",
+   "evidence": "OpenSEO saved keywords 2026-09-06"
+  },
+  "attribution": {
+   "audience": "local service business owner already getting AI referrals",
+   "funnel_stage": "MOFU",
+   "serp_intent": "informational (how-to)",
+   "commercial_destination": "/audit/",
+   "competitors": "not yet collected (Phase 2: SERP pull per cluster)",
+   "evidence": "Search Console: 171 impressions, position 7.1 (2026-11-13..12-10)"
+  },
+  "recommendation-behaviour": {
+   "audience": "local service business owner who saw ChatGPT answers change",
+   "funnel_stage": "TOFU",
+   "serp_intent": "informational",
+   "commercial_destination": "/audit/",
+   "competitors": "not yet collected (Phase 2: SERP pull per cluster)",
+   "evidence": "Search Console rows"
+  },
+  "local-presence-tracking": {
+   "audience": "mixed: privacy-minded users and tool buyers; local owners a minority",
+   "funnel_stage": "TOFU",
+   "serp_intent": "mixed (privacy, tool lists)",
+   "commercial_destination": "/audit/ (local phrasings only)",
+   "competitors": "SERP 2026-12-12 US desktop: seranking.com, searchable.com, masters-of-search.com, proranktracker.com, omniseo.com, llmpulse.ai (tool lists), plus OpenAI community and privacy threads.",
+   "evidence": "Search Console rows; SERP 2026-12-12"
+  },
+  "geo-ownership": {
+   "audience": "owner or manager deciding who does GEO",
+   "funnel_stage": "MOFU",
+   "serp_intent": "informational",
+   "commercial_destination": "/audit/",
+   "competitors": "not yet collected (Phase 2: SERP pull per cluster)",
+   "evidence": "Search Console: position 7.5 on page 29"
+  },
+  "definition": {
+   "audience": "local service business owner",
+   "funnel_stage": "TOFU",
+   "serp_intent": "informational (definition)",
+   "commercial_destination": "/guides/geo-for-local-businesses/",
+   "competitors": "not yet collected (Phase 2: SERP pull per cluster)",
+   "evidence": "portfolio map 2026-09-05"
+  },
+  "brand": {
+   "audience": "people who already know Fowned",
+   "funnel_stage": "BOFU",
+   "serp_intent": "navigational",
+   "commercial_destination": "/audit/",
+   "competitors": "none",
+   "evidence": "Search Console rows"
+  },
+  "other-property": {
+   "audience": "not Fowned's buyer for this query",
+   "funnel_stage": "n/a",
+   "serp_intent": "varies",
+   "commercial_destination": "routed to the owning property",
+   "competitors": "n/a",
+   "evidence": "portfolio map 2026-09-05"
+  }
+ }
+}

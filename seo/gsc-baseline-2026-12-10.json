@@ -1,0 +1,221 @@
+{
+ "captured": "2026-12-12",
+ "property": "sc-domain:fowned.live",
+ "window": {
+  "start": "2026-11-13",
+  "end": "2026-12-10",
+  "data_state": "final"
+ },
+ "source": "OpenSEO get_search_console_performance (the gcloud ADC path returned HTTP 403 for both properties on 2026-12-13)",
+ "deploy_note": "Window predates deploy defa2324 at a2077ef (2026-12-13), which shipped #26, #28 and #30. Every page-level number here is pre-deploy.",
+ "pages": [
+  {
+   "page": "/guides/chatgpt-tracking-for-local-businesses/",
+   "clicks": 1,
+   "impressions": 550,
+   "position": 51
+  },
+  {
+   "page": "/",
+   "clicks": 0,
+   "impressions": 90,
+   "position": 1.5
+  },
+  {
+   "page": "/about/",
+   "clicks": 0,
+   "impressions": 124,
+   "position": 4.1
+  },
+  {
+   "page": "/ai-visibility/",
+   "clicks": 0,
+   "impressions": 8,
+   "position": 8
+  },
+  {
+   "page": "/audit/",
+   "clicks": 0,
+   "impressions": 25,
+   "position": 8
+  },
+  {
+   "page": "/contact/",
+   "clicks": 0,
+   "impressions": 3,
+   "position": 5.3
+  },
+  {
+   "page": "/geo/",
+   "clicks": 0,
+   "impressions": 36,
+   "position": 74.3
+  },
+  {
+   "page": "/guides/ai-visibility-audit-for-local-businesses/",
+   "clicks": 0,
+   "impressions": 5,
+   "position": 75
+  },
+  {
+   "page": "/guides/geo-for-local-businesses/",
+   "clicks": 0,
+   "impressions": 183,
+   "position": 60
+  },
+  {
+   "page": "/guides/how-to-choose-an-ai-seo-agency-for-a-local-business/",
+   "clicks": 0,
+   "impressions": 11,
+   "position": 85.1
+  },
+  {
+   "page": "/guides/how-to-track-leads-from-chatgpt/",
+   "clicks": 0,
+   "impressions": 579,
+   "position": 39.8
+  },
+  {
+   "page": "/guides/local-seo-vs-geo-vs-aeo/",
+   "clicks": 0,
+   "impressions": 233,
+   "position": 67.3
+  },
+  {
+   "page": "/guides/what-sources-chatgpt-uses-to-recommend-local-businesses/",
+   "clicks": 0,
+   "impressions": 23,
+   "position": 50.4
+  },
+  {
+   "page": "/guides/why-chatgpt-gives-different-answers/",
+   "clicks": 0,
+   "impressions": 148,
+   "position": 23.3
+  },
+  {
+   "page": "/how-it-works/",
+   "clicks": 0,
+   "impressions": 41,
+   "position": 7.9
+  },
+  {
+   "page": "/services/",
+   "clicks": 0,
+   "impressions": 11,
+   "position": 7.2
+  }
+ ],
+ "totals": {
+  "page_clicks": 1,
+  "page_impressions": 2070
+ },
+ "contested_queries": [
+  {
+   "q": "chatgpt tracking",
+   "rows": [
+    {
+     "page": "/guides/chatgpt-tracking-for-local-businesses/",
+     "impressions": 459,
+     "position": 53.3
+    },
+    {
+     "page": "/guides/how-to-track-leads-from-chatgpt/",
+     "impressions": 321,
+     "position": 63
+    }
+   ]
+  },
+  {
+   "q": "geo for local businesses",
+   "rows": [
+    {
+     "page": "/guides/local-seo-vs-geo-vs-aeo/",
+     "impressions": 73,
+     "position": 75.5
+    },
+    {
+     "page": "/guides/geo-for-local-businesses/",
+     "impressions": 66,
+     "position": 76
+    },
+    {
+     "page": "/geo/",
+     "impressions": 12,
+     "position": 71.2
+    }
+   ]
+  },
+  {
+   "q": "geo for local business",
+   "rows": [
+    {
+     "page": "/guides/local-seo-vs-geo-vs-aeo/",
+     "impressions": 38,
+     "position": 64.9
+    },
+    {
+     "page": "/geo/",
+     "impressions": 7,
+     "position": 90.1
+    },
+    {
+     "page": "/guides/geo-for-local-businesses/",
+     "impressions": 6,
+     "position": 77.8
+    }
+   ]
+  },
+  {
+   "q": "aeo for local businesses",
+   "rows": [
+    {
+     "page": "/guides/local-seo-vs-geo-vs-aeo/",
+     "impressions": 43,
+     "position": 51
+    }
+   ]
+  },
+  {
+   "q": "does my business need geo",
+   "rows": [
+    {
+     "page": "/guides/geo-for-local-businesses/",
+     "impressions": 106,
+     "position": 50.6
+    },
+    {
+     "page": "/geo/",
+     "impressions": 11,
+     "position": 69.2
+    }
+   ]
+  }
+ ],
+ "cross_domain": "Citability query+page rows 2026-11-13..12-10 filtered 'local' (1 row: 'audit geo local' on /geo-audit, 1 impression) and 'track' (55 rows, all tracker/tool/citation-rate queries, none 'chatgpt tracking'). No exact overlap with Fowned except the brand checked in the mandate.",
+ "reads": [
+  {
+   "id": "pr25-chatgpt-tracking-spoke-d28",
+   "pre_registered": "by day 28 this URL is the page shown for 'chatgpt tracking' at position 30 or better",
+   "result": "28-day average position 53.3 on 459 impressions (2026-11-13..12-10, roughly days 2 to 29). The pre-registration named a point at day 28; Search Console gives averages, so this is the closest available read. The 'page shown for' half was met (459 impressions against 321 on the lead guide); the 'position 30 or better' half was not. The 'indexed by day 14' half was never read.",
+   "verdict": "miss",
+   "note": "Merged 2026-11-11 and deployed (324c78a); never registered as a checkpoint, read late on 2026-12-12. Head term quarantined in seo/query-registry.json."
+  },
+  {
+   "id": "geo-hub-discovery-fix-2026-10-02",
+   "pre_registered": "cluster queries move off the vs-guide onto page 29; reads 10-30 and 11-27 (dates from PR #15; no numeric threshold was stated and no checkpoint row exists)",
+   "result": "'does my business need geo' did move: page 29 106 impressions (50.6), no vs-guide row. 'geo for local business(es)' did not: the vs-guide still leads (73 and 38 impressions) at positions 65 to 76, page 29 at 76 to 78.",
+   "verdict": "inconclusive",
+   "note": "No threshold was pre-registered, so it cannot pass or fail. Direction: 'does my business need geo' moved to page 29; 'geo for local business(es)' did not. Registry assigns the family to page 29; the vs-guide keeps the comparison only."
+  },
+  {
+   "id": "source-map-d90-2026-12-09",
+   "pre_registered": "OpenSEO key-page note: T0 0 rows, 0 referring domains; d28 2026-10-08, d90 2026-12-09 (no numeric hit stated)",
+   "result": "23 impressions, 0 clicks, position 50.4",
+   "verdict": "inconclusive",
+   "note": "No hit was pre-registered, so there is nothing to pass or fail. Recorded answers on the page were 0 at publish; the mandate requires that research be finished before any Observatory."
+  }
+ ],
+ "dates": "Pacific time (Search Console's zone).",
+ "raw_rows": "seo/gsc-query-page-2026-11-13_2026-12-10.json (query and page rows; page totals here are page-dimension rows from the same window)"
+}

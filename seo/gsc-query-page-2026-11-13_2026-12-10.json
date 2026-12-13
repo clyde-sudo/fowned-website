@@ -1,0 +1,280 @@
+{
+ "property": "sc-domain:fowned.live",
+ "window": {
+  "start": "2026-11-13",
+  "end": "2026-12-10",
+  "data_state": "final",
+  "timezone": "Pacific (Search Console)"
+ },
+ "pulled": "2026-12-12 (Pacific)",
+ "source": "OpenSEO get_search_console_performance, dimensions query+page, minImpressions 3, rowLimit 1000, hasMore false",
+ "row_count": 38,
+ "rows": [
+  {
+   "query": "aeo for local businesses",
+   "page": "/guides/local-seo-vs-geo-vs-aeo/",
+   "clicks": 0,
+   "impressions": 43,
+   "position": 51
+  },
+  {
+   "query": "ai seo voor finance local",
+   "page": "/guides/how-to-choose-an-ai-seo-agency-for-a-local-business/",
+   "clicks": 0,
+   "impressions": 5,
+   "position": 77.6
+  },
+  {
+   "query": "chatgpt presence tracker",
+   "page": "/guides/chatgpt-tracking-for-local-businesses/",
+   "clicks": 0,
+   "impressions": 24,
+   "position": 36.5
+  },
+  {
+   "query": "chatgpt search tracking",
+   "page": "/guides/chatgpt-tracking-for-local-businesses/",
+   "clicks": 0,
+   "impressions": 9,
+   "position": 55.1
+  },
+  {
+   "query": "chatgpt tracking",
+   "page": "/guides/chatgpt-tracking-for-local-businesses/",
+   "clicks": 0,
+   "impressions": 459,
+   "position": 53.3
+  },
+  {
+   "query": "chatgpt tracking",
+   "page": "/guides/how-to-track-leads-from-chatgpt/",
+   "clicks": 0,
+   "impressions": 321,
+   "position": 63
+  },
+  {
+   "query": "does chat gpt give everyone the same answer",
+   "page": "/guides/why-chatgpt-gives-different-answers/",
+   "clicks": 0,
+   "impressions": 3,
+   "position": 65.3
+  },
+  {
+   "query": "does chat gpt give the same answers to everyone",
+   "page": "/guides/why-chatgpt-gives-different-answers/",
+   "clicks": 0,
+   "impressions": 3,
+   "position": 66
+  },
+  {
+   "query": "does chatgpt give the same answer to everyone",
+   "page": "/guides/why-chatgpt-gives-different-answers/",
+   "clicks": 0,
+   "impressions": 3,
+   "position": 67
+  },
+  {
+   "query": "does chatgpt give the same answers to everyone",
+   "page": "/guides/why-chatgpt-gives-different-answers/",
+   "clicks": 0,
+   "impressions": 9,
+   "position": 68.2
+  },
+  {
+   "query": "does my business need geo",
+   "page": "/geo/",
+   "clicks": 0,
+   "impressions": 11,
+   "position": 69.2
+  },
+  {
+   "query": "does my business need geo",
+   "page": "/guides/geo-for-local-businesses/",
+   "clicks": 0,
+   "impressions": 106,
+   "position": 50.6
+  },
+  {
+   "query": "fowned",
+   "page": "/",
+   "clicks": 0,
+   "impressions": 87,
+   "position": 1.4
+  },
+  {
+   "query": "fowned",
+   "page": "/about/",
+   "clicks": 0,
+   "impressions": 85,
+   "position": 3.5
+  },
+  {
+   "query": "fowned",
+   "page": "/ai-visibility/",
+   "clicks": 0,
+   "impressions": 8,
+   "position": 8
+  },
+  {
+   "query": "fowned",
+   "page": "/audit/",
+   "clicks": 0,
+   "impressions": 3,
+   "position": 1
+  },
+  {
+   "query": "fowned",
+   "page": "/how-it-works/",
+   "clicks": 0,
+   "impressions": 40,
+   "position": 8.1
+  },
+  {
+   "query": "fowned",
+   "page": "/services/",
+   "clicks": 0,
+   "impressions": 11,
+   "position": 7.2
+  },
+  {
+   "query": "geo for local business",
+   "page": "/geo/",
+   "clicks": 0,
+   "impressions": 7,
+   "position": 90.1
+  },
+  {
+   "query": "geo for local business",
+   "page": "/guides/geo-for-local-businesses/",
+   "clicks": 0,
+   "impressions": 6,
+   "position": 77.8
+  },
+  {
+   "query": "geo for local business",
+   "page": "/guides/local-seo-vs-geo-vs-aeo/",
+   "clicks": 0,
+   "impressions": 38,
+   "position": 64.9
+  },
+  {
+   "query": "geo for local businesses",
+   "page": "/geo/",
+   "clicks": 0,
+   "impressions": 12,
+   "position": 71.2
+  },
+  {
+   "query": "geo for local businesses",
+   "page": "/guides/geo-for-local-businesses/",
+   "clicks": 0,
+   "impressions": 66,
+   "position": 76
+  },
+  {
+   "query": "geo for local businesses",
+   "page": "/guides/local-seo-vs-geo-vs-aeo/",
+   "clicks": 0,
+   "impressions": 73,
+   "position": 75.5
+  },
+  {
+   "query": "geo local seo",
+   "page": "/guides/local-seo-vs-geo-vs-aeo/",
+   "clicks": 0,
+   "impressions": 29,
+   "position": 64.5
+  },
+  {
+   "query": "gpt tracking",
+   "page": "/guides/chatgpt-tracking-for-local-businesses/",
+   "clicks": 0,
+   "impressions": 6,
+   "position": 55.8
+  },
+  {
+   "query": "how do i choose an seo agency for aeo visibility?",
+   "page": "/guides/how-to-choose-an-ai-seo-agency-for-a-local-business/",
+   "clicks": 0,
+   "impressions": 3,
+   "position": 93.7
+  },
+  {
+   "query": "how do i know which leads found me from chatgpt?",
+   "page": "/guides/how-to-track-leads-from-chatgpt/",
+   "clicks": 0,
+   "impressions": 171,
+   "position": 7.1
+  },
+  {
+   "query": "how to capture leads through chatgpt conversations",
+   "page": "/guides/how-to-track-leads-from-chatgpt/",
+   "clicks": 0,
+   "impressions": 3,
+   "position": 58
+  },
+  {
+   "query": "local aeo",
+   "page": "/guides/local-seo-vs-geo-vs-aeo/",
+   "clicks": 0,
+   "impressions": 34,
+   "position": 77.3
+  },
+  {
+   "query": "seo vs aeo for local businesses",
+   "page": "/guides/local-seo-vs-geo-vs-aeo/",
+   "clicks": 0,
+   "impressions": 4,
+   "position": 24.3
+  },
+  {
+   "query": "solutions stack up against each other. searches with",
+   "page": "/guides/why-chatgpt-gives-different-answers/",
+   "clicks": 0,
+   "impressions": 3,
+   "position": 59.7
+  },
+  {
+   "query": "thrulead",
+   "page": "/about/",
+   "clicks": 0,
+   "impressions": 13,
+   "position": 6.2
+  },
+  {
+   "query": "track chatgpt",
+   "page": "/guides/chatgpt-tracking-for-local-businesses/",
+   "clicks": 0,
+   "impressions": 3,
+   "position": 58
+  },
+  {
+   "query": "track my business in chatgpt",
+   "page": "/guides/chatgpt-tracking-for-local-businesses/",
+   "clicks": 0,
+   "impressions": 8,
+   "position": 38.6
+  },
+  {
+   "query": "tracking chatgpt",
+   "page": "/guides/chatgpt-tracking-for-local-businesses/",
+   "clicks": 0,
+   "impressions": 11,
+   "position": 69.3
+  },
+  {
+   "query": "who should own geo in my organization? free",
+   "page": "/guides/geo-for-local-businesses/",
+   "clicks": 0,
+   "impressions": 4,
+   "position": 7.5
+  },
+  {
+   "query": "why does chatgpt give different answers to the same question",
+   "page": "/guides/why-chatgpt-gives-different-answers/",
+   "clicks": 0,
+   "impressions": 3,
+   "position": 53
+  }
+ ]
+}
