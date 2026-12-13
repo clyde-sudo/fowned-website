@@ -131,6 +131,10 @@ test("refused steps write nothing", async () => {
     [[String(plain), "QUALIFIED", "--by", "CHUDI", "--at", "yesterday"], /ISO 8601/],
     [[String(plain), "QUALIFIED", "--by", "CHUDI", "--at", "2020-01-01T00:00:00Z"], /before the request/],
     [[String(plain), "QUALIFIED", "--by", "CHUDI", "--at", "2099-01-01T00:00:00Z"], /in the future/],
+    [[String(plain), "QUALIFIED", "--by", "CHUDI", "--at", "2026-12-14T25:00:00Z"], /real ISO 8601/],
+    [[String(plain), "QUALIFIED", "--by", "CHUDI", "--at", "2026-13-01T00:00:00Z"], /real ISO 8601/],
+    [[String(plain), "QUALIFIED", "--by", "CHUDI", "--at", "2026-12-14T17:99:00Z"], /real ISO 8601/],
+    [[String(plain), "QUALIFIED", "--by", "CHUDI", "--at", "2026-02-30T00:00:00Z"], /real ISO 8601/],
     [[String(odd), "QUALIFIED", "--by", "CHUDI", "--at", AT], /unknown status toString/],
     [["999", "QUALIFIED", "--by", "CHUDI", "--at", AT], /no such lead/],
   ];
@@ -205,13 +209,45 @@ test("a run cut off before its log row is repaired by running the same command a
   assert.equal(r.code, 0, r.text);
   assert.match(r.text, /^REPAIRED/);
   assert.deepEqual(steps(id).map((s) => [s.from_status, s.to_status, s.by, s.at]), [["NEW", "AUDIT_DELIVERED", "CHUDI", AT]]);
-  /* A full retry of a run that did land is the same repair, and adds nothing. */
-  assert.equal((await run(io, [String(id), "AUDIT_DELIVERED", "--by", "CHUDI", "--at", AT, "--apply"])).code, 0);
+  /* A full retry of a run that did land writes nothing and says so. */
+  const again = await run(io, [String(id), "AUDIT_DELIVERED", "--by", "CLYDE", "--at", AT, "--apply"]);
+  assert.equal(again.code, 0);
+  assert.match(again.text, /^ALREADY RECORDED.*logged by CHUDI/);
   assert.equal(steps(id).length, 1);
   /* The same step with a different time is refused. */
   const other = await run(io, [String(id), "AUDIT_DELIVERED", "--by", "CHUDI", "--at", "2026-12-15T18:00:00.000Z", "--apply"]);
   assert.equal(other.code, 1);
   assert.match(other.text, /already AUDIT_DELIVERED/);
+});
+
+test("a cut-off step is still repairable after the lead has moved on", async () => {
+  const { d, add, io, lead, steps } = db();
+  const id = add({ message: audit });
+  const [update] = split(planTransition(lead(id), "AUDIT_DELIVERED", { at: AT, by: "CHUDI", now: NOW }));
+  d.raw.exec(update);
+  const later = "2026-12-15T18:00:00.000Z";
+  assert.equal((await run(io, [String(id), "QUALIFIED", "--by", "CLYDE", "--at", later, "--apply"])).code, 0);
+  const r = await run(io, [String(id), "AUDIT_DELIVERED", "--by", "CHUDI", "--at", AT, "--apply"]);
+  assert.equal(r.code, 0, r.text);
+  assert.match(r.text, /^REPAIRED/);
+  assert.deepEqual(steps(id).map((s) => [s.from_status, s.to_status]), [["AUDIT_DELIVERED", "QUALIFIED"], ["NEW", "AUDIT_DELIVERED"]]);
+});
+
+test("a write that landed says APPLIED even if the lead moved on before the check", async () => {
+  const { d, add, io, lead } = db();
+  const id = add({ message: audit });
+  const racing = {
+    query: io.query,
+    async exec(sql) {
+      d.raw.exec(sql);
+      /* Clyde qualifies the lead between this run's write and its check. */
+      d.raw.exec(planTransition(lead(id), "QUALIFIED", { at: "2026-12-14T18:01:00.000Z", by: "CLYDE", now: NOW }).sql);
+    },
+  };
+  const r = await run(racing, [String(id), "AUDIT_DELIVERED", "--by", "CHUDI", "--at", AT, "--apply"]);
+  assert.equal(r.code, 0, r.text);
+  assert.match(r.text, /^APPLIED/);
+  assert.equal(lead(id).status, "QUALIFIED");
 });
 
 test("a note is stored as text, never run as SQL", async () => {
@@ -296,6 +332,9 @@ test("report tool takes the delivery start from 0004's own record, and refuses w
   assert.equal(r.lifecycle_since, "2026-12-12T00:00:00.000Z");
   assert.equal(r.sla_2_business_days.unrecorded, 1); // stored before 0004 landed
   assert.equal(r.sla_2_business_days.overdue_open, 0);
+  for (const bad of [["--lifecycle-since", "yesterday"], ["--lifecycle-since", "--json"], ["--lifecycle-since", "2026-12-12T25:00:00Z"], ["--since"], ["--extra"]]) {
+    assert.equal(await funnel(["--since", "2026-12-07", "--until", "2026-12-21", ...bad], io, () => {}, NOW), 2, bad.join(" "));
+  }
   d.raw.exec("DELETE FROM schema_events");
   const o2 = quiet();
   assert.equal(await funnel(["--since", "2026-12-07", "--until", "2026-12-21"], io, o2.out, NOW), 1);

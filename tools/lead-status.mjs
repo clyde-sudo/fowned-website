@@ -44,16 +44,22 @@ export async function main(argv, d1, out = console.log, now = new Date().toISOSt
   const plan = planTransition(lead, to, { at, by: p.flags.by, note: p.flags.note ?? null, now });
   if (plan.error) { out(`REFUSED: ${plan.error}`); return 1; }
   if (!p.flags.apply) { out(`DRY RUN (nothing written). Would run:\n${plan.sql}`); return 0; }
+  const logRow = () => d1.query(`SELECT by, at FROM lead_transitions WHERE lead_id = ${id} AND to_status = '${to}'`);
+  const before = await logRow();
   await d1.exec(plan.sql);
   const [after] = await read();
-  const log = await d1.query(`SELECT by, at FROM lead_transitions WHERE lead_id = ${id} AND to_status = '${to}'`);
-  /* Landed means this run's time is on the lead and in the log, not merely
-   * that the lead has this status: someone else may have recorded it first. */
-  if (after?.status !== to || after?.[STAMP[to]] !== at || log[0]?.at !== at) {
-    out(`NOT APPLIED: lead ${id} is ${after?.status} stamped ${after?.[STAMP[to]] ?? "none"}; someone else recorded it, or it changed since it was read`);
+  const log = await logRow();
+  /* Landed means this run's time is the step's stamp and is in the log. The
+   * lead's current status does not matter: it may already have moved on. */
+  if (after?.[STAMP[to]] !== at || log[0]?.at !== at) {
+    out(`NOT APPLIED: lead ${id} is ${after?.status} with ${STAMP[to]} ${after?.[STAMP[to]] ?? "unset"}; someone else recorded it, or it changed since it was read`);
     return 1;
   }
-  out(plan.repair ? `REPAIRED: lead ${id} ${to} at ${at} now has its log row` : `APPLIED: lead ${id} ${lead.status} -> ${to} at ${at}`);
+  if (plan.repair) {
+    out(before.length ? `ALREADY RECORDED: lead ${id} ${to} at ${at}, logged by ${log[0].by}; nothing written` : `REPAIRED: lead ${id} ${to} at ${at} now has its log row`);
+    return 0;
+  }
+  out(`APPLIED: lead ${id} ${lead.status} -> ${to} at ${at}`);
   return 0;
 }
 

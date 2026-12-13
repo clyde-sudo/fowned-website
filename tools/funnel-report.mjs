@@ -10,7 +10,7 @@
  * row), or from --lifecycle-since if given. Before 0004 the report still runs
  * and says delivery is UNMEASURED.
  */
-import { funnelReport, lit, AUDIT_REQUEST_SQL } from "../src/lifecycle.mjs";
+import { funnelReport, lit, AUDIT_REQUEST_SQL, validIso } from "../src/lifecycle.mjs";
 
 const day = (s) => (/^\d{4}-\d{2}-\d{2}$/.test(s || "") ? `${s}T00:00:00.000Z` : null);
 /* wrangler --json prints a failed query as JSON on stdout and exits 1
@@ -18,9 +18,20 @@ const day = (s) => (/^\d{4}-\d{2}-\d{2}$/.test(s || "") ? `${s}T00:00:00.000Z` :
 const missing = (e) => /no such (column|table)/i.test([e?.message, e?.stdout, e?.stderr].map(String).join(" "));
 
 export async function main(argv, d1, out = console.log, now = new Date().toISOString()) {
-  const flag = (n) => { const i = argv.indexOf(`--${n}`); return i >= 0 ? argv[i + 1] : undefined; };
+  const USAGE = "usage: funnel-report.mjs --since YYYY-MM-DD --until YYYY-MM-DD [--lifecycle-since ISO] [--json]";
+  const flags = {};
+  for (let i = 0; i < argv.length; i++) {
+    const a = argv[i];
+    if (["--since", "--until", "--lifecycle-since"].includes(a)) {
+      const v = argv[i + 1];
+      if (v === undefined || v.startsWith("--")) { out(`${a} needs a value\n${USAGE}`); return 2; }
+      flags[a.slice(2)] = v; i++;
+    } else if (a !== "--json") { out(`unknown argument ${a}\n${USAGE}`); return 2; }
+  }
+  const flag = (n) => flags[n];
   const since = day(flag("since")), until = day(flag("until"));
-  if (!since || !until || since >= until) { out("usage: funnel-report.mjs --since YYYY-MM-DD --until YYYY-MM-DD [--lifecycle-since ISO] [--json]"); return 2; }
+  if (!since || !until || since >= until || !validIso(since) || !validIso(until)) { out(USAGE); return 2; }
+  if (flag("lifecycle-since") !== undefined && !validIso(flag("lifecycle-since"))) { out(`--lifecycle-since must be a real ISO 8601 UTC time\n${USAGE}`); return 2; }
   const eventCounts = await d1.query(`SELECT ev, source, count(*) AS n FROM events WHERE at >= ${lit(since)} AND at < ${lit(until)} GROUP BY ev, source`);
   const base = `id, status, timestamp, source, kind, notified, ${AUDIT_REQUEST_SQL}`;
   const where = `WHERE timestamp >= ${lit(since)} AND timestamp < ${lit(until)}`;

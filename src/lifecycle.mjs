@@ -49,11 +49,21 @@ export const lit = (v) => (v === null || v === undefined ? "NULL" : `'${String(v
 
 const ISO = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{3})?Z$/;
 
-/** Log a step, only if the lead now carries that status and that stamp. */
+/** A real instant in ISO 8601 UTC: the pattern alone lets hour 25 or 30 February through. */
+export const validIso = (s) => {
+  if (!ISO.test(s || "")) return false;
+  const d = new Date(s);
+  return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 19) === s.slice(0, 19);
+};
+
+/** Log a step, only if the lead carries this step's stamp at this time. A
+ * stamp is written only by the move into its status, and a lead never moves
+ * back, so the stamp alone proves this plan's move landed, whatever status the
+ * lead has moved on to since. */
 const logSql = (id, from, to, at, by, note) =>
   `INSERT OR IGNORE INTO lead_transitions (lead_id, from_status, to_status, at, by, note)
-  SELECT id, ${lit(from)}, status, ${lit(at)}, ${lit(by)}, ${lit(note)} FROM leads
-  WHERE id = ${id} AND status = ${lit(to)} AND ${STAMP[to]} = ${lit(at)};`;
+  SELECT id, ${lit(from)}, ${lit(to)}, ${lit(at)}, ${lit(by)}, ${lit(note)} FROM leads
+  WHERE id = ${id} AND ${STAMP[to]} = ${lit(at)};`;
 
 /**
  * Check a step and write its SQL. Returns { sql, repair? } or { error }.
@@ -61,16 +71,17 @@ const logSql = (id, from, to, at, by, note) =>
  * Order matters, and neither statement relies on changes() or a transaction:
  * 1. The UPDATE moves the lead only if it still has the status the plan was
  *    made against, and stamps it with this plan's time.
- * 2. The INSERT logs the step only if the lead now carries this status and
- *    this stamp, which is proof that step 1 landed for this plan.
+ * 2. The INSERT logs the step only if the lead carries this step's stamp at
+ *    this plan's time, which is proof that step 1 landed for this plan.
  * So two people recording different steps at once leave one applied step
  * and one log row that agree, a stale plan writes nothing, and a retried
  * plan adds no second log row (unique index on lead and status).
  *
- * A run cut off between the two statements leaves the lead moved with no log
- * row. Re-running the same command (same --at) is then a repair: it writes
- * only the missing log row. A different --at for a step already recorded is
- * refused, so a step is never recorded twice with two times.
+ * A run cut off between the two statements leaves the lead stamped with no log
+ * row. Re-running the same command (same --at) is then a repair, even if the
+ * lead has moved on since: it writes only the missing log row. A different
+ * --at for a step already stamped is refused, so a step is never recorded
+ * twice with two times.
  *
  * `at` must fall between the request and now (plus a small clock skew): a
  * backdated delivery would score as on time, a future one as anything.
@@ -81,13 +92,13 @@ export function planTransition(lead, to, { at, by, note = null, now = new Date()
   if (!Object.hasOwn(TRANSITIONS, from)) return { error: `lead ${lead.id} has unknown status ${from}` };
   if (!Object.hasOwn(STAMP, to)) return { error: `unknown status ${to}` };
   if (!ACTORS.has(by)) return { error: `unknown actor ${by}` };
-  if (!ISO.test(at || "")) return { error: `at must be ISO 8601 UTC, got ${at}` };
+  if (!validIso(at)) return { error: `at must be a real ISO 8601 UTC time, got ${at}` };
   if (lead.timestamp && Date.parse(at) < Date.parse(lead.timestamp)) return { error: `at ${at} is before the request (${lead.timestamp})` };
   if (Date.parse(at) > Date.parse(now) + SKEW_MS) return { error: `at ${at} is in the future` };
   const id = Number(lead.id);
   if (!Number.isInteger(id) || id < 1) return { error: `bad lead id ${lead.id}` };
   const clean = note === null ? null : String(note).replace(/[\u0000-\u001f]/g, " ").slice(0, 200);
-  if (from === to) {
+  if (lead[STAMP[to]]) {
     if (lead[STAMP[to]] !== at) return { error: `already ${to} at ${lead[STAMP[to]]}` };
     const prior = to === "AUDIT_DELIVERED" || !lead.audit_delivered_at ? "NEW" : "AUDIT_DELIVERED";
     return { sql: logSql(id, prior, to, at, by, clean), repair: true };
