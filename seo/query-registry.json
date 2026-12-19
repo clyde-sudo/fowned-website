@@ -387,21 +387,17 @@
   },
   {
    "q": "does google business profile affect chatgpt",
-   "owner": "GAP",
+   "owner": "/guides/do-reviews-affect-chatgpt-recommendations/",
    "cluster": "c6-local-seo-bridge",
    "source": "openseo-saved-2026-09-06",
-   "status": "gap",
-   "reason": "Evidence post not yet built (GBP and reviews, one post). Needs original evidence first (mandate s4).",
-   "review_by": "2027-01-24"
+   "status": "owned"
   },
   {
    "q": "do reviews affect chatgpt recommendations",
-   "owner": "GAP",
+   "owner": "/guides/do-reviews-affect-chatgpt-recommendations/",
    "cluster": "c6-local-seo-bridge",
    "source": "openseo-saved-2026-09-06",
-   "status": "gap",
-   "reason": "Evidence post not yet built (GBP and reviews, one post). Needs original evidence first (mandate s4).",
-   "review_by": "2027-01-24"
+   "status": "owned"
   },
   {
    "q": "what sources does chatgpt use for local businesses",
@@ -712,6 +708,7 @@
  ],
  "dates": "Dates in this file are Pacific time (Search Console's zone).",
  "declaring_pages": [
+  "/guides/do-reviews-affect-chatgpt-recommendations/",
   "/guides/ai-visibility-audit-for-local-businesses/",
   "/guides/chatgpt-tracking-for-local-businesses/",
   "/guides/geo-for-local-businesses/",
