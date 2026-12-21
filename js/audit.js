@@ -15,6 +15,8 @@
   var cfg = window.FOWNED || {};
   var phoneHref = cfg.phoneHref || "#";
   var phoneText = cfg.phoneText || "our phone number";
+  var next = document.getElementById("auditNext");
+  var TIMEOUT_MS = 15000;
   var urlInput = document.getElementById("auditUrl");
   var emailInput = document.getElementById("auditEmail");
 
@@ -60,8 +62,15 @@
     } catch (err) { /* attribution is nice to have, never a blocker */ }
     var hp = form.querySelector('[name="company_url"]');
 
+    /* A request that never answers is a failure the visitor must hear about,
+     * not a "Sending…" that sits there. The server dedupes a retry of the same
+     * request, so saying "try again" after a timeout cannot create a second lead. */
+    var ctrl = typeof AbortController === "function" ? new AbortController() : null;
+    var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, TIMEOUT_MS) : null;
+
     fetch("/api/lead", {
       method: "POST",
+      signal: ctrl ? ctrl.signal : undefined,
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         contact: email,
@@ -76,17 +85,29 @@
         turnstileToken: (form.querySelector('[name="cf-turnstile-response"]') || {}).value || "",
       }),
     })
-      .then(function (res) { return res.ok; })
-      .catch(function () { return false; })
-      .then(function (ok) {
-        if (ok) {
+      .then(function (res) {
+        if (!res.ok) return { ok: false };
+        return res.json().then(function (b) { return { ok: !!(b && b.ok), duplicate: !!(b && b.duplicate) }; },
+          function () { return { ok: true, duplicate: false }; });
+      })
+      .catch(function () { return { ok: false }; })
+      .then(function (r) {
+        if (timer) clearTimeout(timer);
+        if (r.ok) {
           /* The server answers a filled honeypot with a silent 200; keep that
-           * bot out of the conversion count. */
+           * bot out of the conversion count. A duplicate:true answer still
+           * counts here: after a lost response it is the only success this page
+           * ever sees. The D1 row, stored once, is the count of record. */
           if (!(hp && hp.value)) track("audit_request", { form: "audit" });
           form.hidden = true;
-          msg.innerHTML =
-            "<strong>Request received.</strong> A person will check " + esc(domain) +
-            " and send the audit to " + esc(email) + " within 2 business days.";
+          /* Received is all this says. Nothing here is booked: a call exists
+           * only when the visitor picks a time in Calendly themselves. */
+          msg.innerHTML = r.duplicate
+            ? "<strong>We already have this request.</strong> A person will check " + esc(domain) +
+              " and send the audit to " + esc(email) + " within 2 business days of your first request."
+            : "<strong>Request received.</strong> A person will check " + esc(domain) +
+              " and send the audit to " + esc(email) + " within 2 business days.";
+          if (next) next.hidden = false;
         } else {
           btn.disabled = false;
           /* A Turnstile token is single-use, so a retry needs a fresh one. */

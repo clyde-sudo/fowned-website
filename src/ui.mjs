@@ -1,7 +1,7 @@
 /** Small shared render helpers. Markup lives here so every surface renders the
  *  same concept the same way - a truth state in particular. */
 import { TRUTH_STATES, SOURCES } from "./data.mjs";
-import { SITE, bookRel, guideList } from "./layout.mjs";
+import { SITE, bookRel, bookBtn, guideList } from "./layout.mjs";
 
 /* GUIDES and guideList live in layout.mjs beside NAV: one registry for every
  * surface that links a guide (nav panel, footer, homepage, /resources/,
@@ -103,4 +103,5 @@ export const auditForm = () => `        <form class="audit-form" id="auditForm" 
           </div>
 ${SITE.turnstileSiteKey ? `          <div class="cf-turnstile" data-sitekey="${SITE.turnstileSiteKey}"></div>\n` : ""}          <button type="submit" class="btn btn-primary" id="auditSubmit">Request my free audit &rarr;</button>
         </form>
-        <p class="audit-lead-msg" id="auditMsg" role="status">A person checks your site and emails you the audit within 2 business days.</p>`;
+        <p class="audit-lead-msg" id="auditMsg" role="status">A person checks your site and emails you the audit within 2 business days.</p>${SITE.bookingUrl ? `
+        <p class="audit-next" id="auditNext" style="margin-top:16px;font-size:15px" hidden>Your audit request stands on its own. If you would also like to talk it through, you can pick a time with Clyde: ${bookBtn("Book a 30-minute call", "audit_next_book", "btn btn-secondary")}</p>` : ""}`;

@@ -316,6 +316,11 @@ async function turnstileOk(env, token, ip) {
 const EVENT_URI = /^https:\/\/api\.calendly\.com\/scheduled_events\/([A-Za-z0-9-]{8,64})$/;
 const INVITEE_URI = /^https:\/\/api\.calendly\.com\/scheduled_events\/([A-Za-z0-9-]{8,64})\/invitees\/[A-Za-z0-9-]{8,64}$/;
 
+/** How long a repeat of the same request counts as a retry of the first one,
+ * not a new lead. A day covers a visitor who comes back after a failed-looking
+ * submit; the 2-business-day audit promise runs from the first row. */
+export const RETRY_WINDOW_MS = 24 * 60 * 60 * 1000;
+
 /** More than 10 posts from one IP in 10 minutes gets a 429. Counted in D1 so the
  * limit holds across Pages isolates. Fails open: a counter that cannot be read
  * must not cost a real lead. */
@@ -429,6 +434,27 @@ export async function onRequestPost(context) {
   if (booking) {
     const dupe = await db.prepare("SELECT id FROM leads WHERE event_uri = ?").bind(eventUri).first().catch(() => null);
     if (dupe) return json({ ok: false, error: "DUPLICATE_BOOKING" }, 409);
+  } else {
+    /* A retry is not a second lead. The visitor's first POST can land in D1 and
+     * still look failed to them (the response was lost, or their phone timed
+     * out), and the form then invites them to try again. Same address, same
+     * site, same kind of request inside the window answers as the stored row
+     * did, with nothing written and nobody notified twice. A different site or
+     * a contact message is a new lead. */
+    const since = new Date(Date.now() - RETRY_WINDOW_MS).toISOString();
+    const prior = await db
+      .prepare(
+        `SELECT id, owner FROM leads
+          WHERE kind = 'FOWNED_LEAD' AND lower(contact) = lower(?)
+            AND coalesce(domain, '') = coalesce(?, '')
+            AND coalesce(substr(message, 1, 19), '') = coalesce(substr(?, 1, 19), '')
+            AND timestamp >= ?
+          ORDER BY id DESC LIMIT 1`
+      )
+      .bind(record.CONTACT, record.DOMAIN, record.MESSAGE, since)
+      .first()
+      .catch(() => null);
+    if (prior) return json({ ok: true, owner: prior.owner, duplicate: true }, 200);
   }
 
   let id;
