@@ -303,11 +303,12 @@ test("one obvious CTA: /audit/ has one form and the call offer stays hidden unti
   assert.equal((html.match(/id="auditNext"[^>]*hidden/g) || []).length, 1);
 });
 
-test("one obvious CTA: every filled button on /, /audit/ and /services/ leads to the free audit", () => {
-  for (const p of ["/", "/audit/", "/services/"]) {
-    const hrefs = [...built[p].matchAll(/<a href="([^"]+)"[^>]*class="btn btn-primary/g)].map((m) => m[1]);
-    assert.ok(hrefs.length >= 1, `${p} has no primary CTA`);
-    for (const h of hrefs) assert.equal(h, "/audit/", `${p} has a primary CTA to ${h}`);
+test("one obvious CTA: on /audit/ and /services/ every filled button leads to the free audit; on / only to it or the home booking link", () => {
+  const primaries = (p) => [...built[p].matchAll(/<a href="([^"]+)"[^>]*class="btn btn-primary/g)].map((m) => m[1].replace(/&amp;/g, "&"));
+  for (const p of ["/audit/", "/services/"]) {
+    assert.ok(primaries(p).length >= 1, `${p} has no primary CTA`);
+    for (const h of primaries(p)) assert.equal(h, "/audit/", `${p} has a primary CTA to ${h}`);
   }
+  for (const h of primaries("/")) assert.ok(h === "/audit/" || h === bookingUrl("/"), `/ has a primary CTA to ${h}`);
   assert.doesNotMatch(built["/audit/"], /href="\/contact\/" class="btn/, "/audit/ still sends a button to /contact/");
 });
