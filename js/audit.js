@@ -118,7 +118,13 @@
           var again = document.querySelectorAll('a.btn-primary[href="/audit/"]');
           for (var i = 0; i < again.length; i++) {
             var c = again[i].className || "";
-            if (c.indexOf("nav-cta") < 0 && c.indexOf("menu-btn-primary") < 0) again[i].hidden = true;
+            /* .btn sets display:inline-flex, which beats the [hidden] rule, so
+             * the attribute alone leaves the button on screen. The stylesheet is
+             * shared by every page (and versioned by hash), so this stays inline. */
+            if (c.indexOf("nav-cta") < 0 && c.indexOf("menu-btn-primary") < 0) {
+              again[i].hidden = true;
+              again[i].style.display = "none";
+            }
           }
         } else {
           btn.disabled = false;

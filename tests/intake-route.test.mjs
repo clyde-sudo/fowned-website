@@ -303,13 +303,15 @@ test("a 200 that is not the lead function's JSON is a failure, not a success", a
 
 test("no dead end: after success, filled audit buttons below the form go, the header link stays", async () => {
   const { page, elements } = auditPage({ fetchImpl: () => answer(200, { ok: true, owner: "CHUDI" }) });
-  const footer = fakeElement({ className: "btn btn-primary" });
-  const header = fakeElement({ className: "btn btn-primary nav-cta" });
+  const footer = fakeElement({ className: "btn btn-primary", style: {} });
+  const header = fakeElement({ className: "btn btn-primary nav-cta", style: {} });
   page.document.querySelectorAll = (sel) => (sel === 'a.btn-primary[href="/audit/"]' ? [footer, header] : []);
   elements.auditForm.fire("submit");
   await page.flush(); await page.flush();
   assert.equal(footer.hidden, true, "a second-request button stayed after success");
+  assert.equal(footer.style.display, "none", ".btn display:inline-flex beats [hidden]; the button must be hidden inline");
   assert.equal(header.hidden, false);
+  assert.equal(header.style.display, undefined);
   assert.equal(elements.auditNext.hidden, false);
 });
 
