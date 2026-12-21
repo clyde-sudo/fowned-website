@@ -419,3 +419,31 @@ test("notify exception: an unowned lead names no borrowed recovery owner", () =>
   assert.match(x.recovery_owner, /^NONE/);
   assert.doesNotMatch(JSON.stringify(x), /CLYDE/);
 });
+
+test("notify exception: a Slack-only failure says the email arrived and asks for the webhook fix, not a lead recovery", () => {
+  const [x] = notifyExceptions([{ id: 4, owner: "CHUDI", notified: 1, notify_error: "SLACK webhook 1/1 403: no_service" }]);
+  assert.deepEqual(x.failed, ["SLACK"]);
+  assert.match(x.recover, /email for lead 4 arrived/);
+  assert.doesNotMatch(x.recover, /never arrived/);
+});
+
+test("notify exception: an unset Slack webhook alone is configuration and raises nothing; a missing email config does", () => {
+  assert.deepEqual(notifyExceptions([{ id: 5, owner: "CHUDI", notified: 1, notify_error: "SLACK SLACK_NOT_CONFIGURED" }]), []);
+  const [x] = notifyExceptions([{ id: 6, owner: "CHUDI", notified: 1, notify_error: "EMAIL NOTIFY_NOT_CONFIGURED | SLACK SLACK_NOT_CONFIGURED" }]);
+  assert.deepEqual(x.failed, ["EMAIL"]);
+  assert.equal(x.error, "EMAIL NOTIFY_NOT_CONFIGURED");
+});
+
+test("notify exception: a provider body containing ' | ' is not split into a fake channel, and leaks no address", () => {
+  const [x] = notifyExceptions([{ id: 7, owner: "CHUDI", notified: 1, notify_error: "EMAIL RESEND_403: bad a | b@example.com here" }]);
+  assert.deepEqual(x.failed, ["EMAIL"]);
+  assert.equal(x.error, "EMAIL RESEND_403");
+  assert.doesNotMatch(JSON.stringify(x), /example\.com/);
+});
+
+test("the report carries the holiday coverage HOLD where the promise is read", () => {
+  const r = funnelReport({ eventCounts: [], leads: [], since: "2026-12-20T00:00:00.000Z", until: "2026-12-21T00:00:00.000Z", now: "2026-12-21T00:00:00.000Z", lifecycleSince: null });
+  assert.equal(r.audit_coverage.owner, "CHUDI");
+  assert.equal(r.audit_coverage.backup, null);
+  assert.deepEqual(r.audit_coverage.holidays_skipped, ["2026-12-25", "2027-01-01"]);
+});

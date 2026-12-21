@@ -14,7 +14,7 @@
  * I/O; tests/lifecycle.test.mjs runs the SQL these functions write against the
  * real migrations in memory.
  */
-import { AUDIT_REQUEST_MARKER, auditDueDate } from "../functions/api/lead.js";
+import { AUDIT_REQUEST_MARKER, auditDueDate, AUDIT_COVERAGE, AUDIT_HOLIDAYS } from "../functions/api/lead.js";
 
 /** Where a lead can go next. DISQUALIFIED and QUALIFIED end the free funnel. */
 export const TRANSITIONS = {
@@ -159,9 +159,13 @@ export const SENT = ["page_view", "cta_click", "outbound_click", "lead_start", "
  * text after each code is dropped, and anything shaped like an email or a URL
  * is masked in case a code ever carries one.
  */
+/* lead.js joins the two channels as "EMAIL ... | SLACK ...". A provider body
+ * can itself contain " | ", so the split happens only where SLACK starts. */
+const channelParts = (s) => String(s).split(/ \| (?=SLACK )/);
+
 export function redactNotifyError(s) {
   if (!s) return null;
-  return String(s).split(" | ").map((part) => {
+  return channelParts(s).map((part) => {
     const m = part.match(/^(EMAIL|SLACK)\s+(RESEND_\d{3}|webhook \d+\/\d+ (?:\d{3}|\w+)|[A-Za-z_]+)?/);
     const kept = m ? [m[1], m[2]].filter(Boolean).join(" ") : "UNKNOWN";
     return kept.replace(/[^\s@]+@[^\s@]+/g, "[email]").replace(/https?:\/\/\S+/g, "[url]");
@@ -179,18 +183,28 @@ export function notifyExceptions(leads) {
   return leads
     .filter((l) => l.notified && l.notify_error)
     .map((l) => {
-      const error = redactNotifyError(l.notify_error);
+      /* Slack is optional (DEPLOYMENT.md): an unset webhook is configuration,
+       * not a failure, so it never raises an exception on its own. A missing
+       * email configuration does, because email is the record the owner keeps. */
+      const parts = channelParts(l.notify_error).filter((p) => !/^SLACK SLACK_NOT_CONFIGURED\b/.test(p));
+      if (!parts.length) return null;
+      const error = redactNotifyError(parts.join(" | "));
+      const failed = error.split(" | ").map((p) => p.split(" ")[0]);
       const owner = l.owner && l.owner !== "UNASSIGNED" ? l.owner : null;
+      const emailLost = failed.includes("EMAIL");
+      let recover;
+      if (!owner) recover = `assign lead ${l.id} an owner before it can be recovered`;
+      else if (emailLost) recover = `${owner}: the alert email for lead ${l.id} never arrived (Slack did); open it in D1, act on it, then node tools/lead-status.mjs ${l.id} <step> --by ${owner}`;
+      else recover = `${owner}: the email for lead ${l.id} arrived, so nothing to recover on the lead; fix the Slack webhook`;
       return {
         id: l.id,
-        failed: error.split(" | ").map((p) => p.split(" ")[0]),
+        failed,
         error,
         recovery_owner: owner || "NONE: unassigned, needs a named owner",
-        recover: owner
-          ? `${owner}: open lead ${l.id} in D1 (the alert email never arrived), act on it, then node tools/lead-status.mjs ${l.id} <step> --by ${owner}`
-          : `assign lead ${l.id} an owner before it can be recovered`,
+        recover,
       };
-    });
+    })
+    .filter(Boolean);
 }
 
 export function funnelReport({ eventCounts, leads, since, until, now, lifecycleSince }) {
@@ -252,6 +266,8 @@ export function funnelReport({ eventCounts, leads, since, until, now, lifecycleS
      * a dead email channel. Redacted: channel and status code only. */
     notify_exceptions: notifyExceptions(ld),
     sla_2_business_days: sla,
+    /* The holiday HOLD from functions/api/lead.js, shown where the promise is read. */
+    audit_coverage: { ...AUDIT_COVERAGE, holidays_skipped: [...AUDIT_HOLIDAYS] },
     not_instrumented: ["receipt", "affiliate", "maintenance"],
   };
 }

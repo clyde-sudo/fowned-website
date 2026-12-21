@@ -63,6 +63,7 @@ export async function main(argv, d1, out = console.log, now = new Date().toISOSt
   for (const x of r.notify_exceptions) out(`  NOTIFY EXCEPTION lead ${x.id}: ${x.error}; recovery owner ${x.recovery_owner}; ${x.recover}`);
   out(`  2-business-day promise: ${JSON.stringify(r.sla_2_business_days)} (delivery recorded since ${lifecycleSince ?? "never"})`);
   out(`  lifecycle columns: ${r.lifecycle_columns}`);
+  out(`  audit coverage: owner ${r.audit_coverage.owner}, backup ${r.audit_coverage.backup ?? "NONE"}, ${r.audit_coverage.holidays} (${r.audit_coverage.holidays_skipped.join(", ")})`);
   out(`  not instrumented (no offer yet): ${r.not_instrumented.join(", ")}`);
   return 0;
 }
