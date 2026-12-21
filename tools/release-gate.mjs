@@ -19,12 +19,14 @@
  * in one week or a missing approval is NOT eligible, and the reason is named.
  * There is no force flag.
  *
- *   node tools/release-gate.mjs --calendar <slots.json> --sha <sha> [--now ISO]
+ *   node tools/release-gate.mjs --calendar <slots.json> --sha <sha> --context <ctx.json> [--now ISO]
  *       Dry run. Prints each Fowned slot's verdict and, for an eligible one,
  *       the deploy sequence and the rollback. Deploys nothing, writes nothing.
+ *       Exit 0 when a slot is eligible, 3 when none is, 2 on bad usage.
  */
 import { isEntry } from "./is-entry.mjs";
 import { readFileSync } from "node:fs";
+import { createHash } from "node:crypto";
 import { bookingUrl } from "../src/layout.mjs";
 
 /** Pages no slot may change, and why. Page 27 carries the #30 snippet test
@@ -70,8 +72,10 @@ export function admit(slot, ctx) {
   if (!page || !page.startsWith("/") || !ctx.registryOwners.has(page)) {
     reasons.push(`WRONG_TARGET: ${page || "no page"} is not a built route that owns a registry job`);
   }
-  for (const p of PROTECTED) if (p.path === page) reasons.push(`PROTECTED: ${page} (${p.reason})`);
-  for (const h of HELD) if (h.path === page) reasons.push(`HELD: ${h.ref} ${h.reason}`);
+  const touched = [page, ...(slot.alsoChanges || [])];
+  for (const p of PROTECTED) if (touched.includes(p.path)) reasons.push(`PROTECTED: ${p.path} (${p.reason})`);
+  for (const h of HELD) if (touched.includes(h.path)) reasons.push(`HELD: ${h.ref} ${h.reason}`);
+  if (!slot.date || !/^\d{4}-\d{2}-\d{2}$/.test(slot.date)) reasons.push("NO_DATE: a slot needs a YYYY-MM-DD date");
 
   for (const cp of slot.holdUntil || []) {
     if (!ctx.released.has(cp)) reasons.push(`SCHEDULER_HOLD: ${cp} not released`);
@@ -93,23 +97,34 @@ export function admit(slot, ctx) {
     reasons.push("AWAITING_APPROVAL: operator and partner yes both required");
   }
 
-  const served = ctx.served || { changed: [], protectedHashes: {} };
-  for (const [p, [before, after]] of Object.entries(served.protectedHashes || {})) {
-    if (!before || !after) reasons.push(`UNMEASURED: no served hash for protected ${p}`);
-    else if (before !== after) reasons.push(`PROTECTED_CHANGED: ${p}`);
+  /* The served diff is evidence too: without it nothing says what this deploy
+   * changes, so its absence refuses rather than passes. */
+  const served = ctx.served;
+  if (!served || !Array.isArray(served.changed)) reasons.push("UNMEASURED: no served diff (served.changed) for this SHA");
+  const hashes = (served && served.protectedHashes) || {};
+  for (const p of PROTECTED) {
+    const [before, after] = hashes[p.path] || [];
+    if (!before || !after) reasons.push(`UNMEASURED: no before/after served hash for protected ${p.path}`);
+    else if (before !== after) reasons.push(`PROTECTED_CHANGED: ${p.path}`);
   }
   const allowed = new Set([page, ...(slot.alsoChanges || [])]);
-  for (const p of served.changed || []) {
+  for (const p of (served && served.changed) || []) {
     if (!allowed.has(p) && !INCIDENTAL.has(p)) reasons.push(`UNPLANNED_CHANGE: ${p} changes in this deploy and no slot names it`);
   }
 
+  if (!ctx.ctas) reasons.push("UNMEASURED: no CTA read (ctas) for the changed pages");
+  for (const p of ((served && served.changed) || []).filter((x) => x.endsWith("/"))) {
+    if (ctx.ctas && !Array.isArray(ctx.ctas[p])) reasons.push(`UNMEASURED: no CTA read for changed page ${p}`);
+  }
   for (const [p, hrefs] of Object.entries(ctx.ctas || {})) {
     for (const h of hrefs) {
       if (h !== "/audit/" && h !== bookingUrl(p)) reasons.push(`BAD_CTA: ${p} sends to ${h}`);
     }
   }
 
-  const week = isoWeek(slot.date);
+  /* The limit counts the week the release actually goes out, not the week it
+   * was planned for, so a late slot cannot share a week with the next one. */
+  const week = isoWeek(ctx.now.slice(0, 10));
   const already = (ctx.published || []).filter((r) => r.week === week);
   if (already.some((r) => r.page === page)) reasons.push(`DUPLICATE: ${page} already published in week ${week}`);
   else if (already.length) reasons.push(`WEEK_FULL: week ${week} already published ${already[0].page}`);
@@ -117,25 +132,51 @@ export function admit(slot, ctx) {
   return { slot: slot.id, page, week, eligible: reasons.length === 0, reasons };
 }
 
+/** Every slot in one run, in date order. A slot that comes out eligible takes
+ *  its week, so a second slot in the same run and week is WEEK_FULL. */
+export function admitAll(slots, ctx) {
+  const published = [...(ctx.published || [])];
+  return [...slots].sort((a, b) => String(a.date).localeCompare(String(b.date))).map((s) => {
+    const v = admit(s, { ...ctx, published });
+    if (v.eligible) published.push({ week: v.week, page: s.page });
+    return v;
+  });
+}
+
 /** The receipt after a deploy: each URL the slot changed must answer 200 and
  *  contain its marker. pass, broken (a check failed) or unverified (a check
  *  could not run). Mirrors chudi-blog post-deploy-verify exit classes. */
-export async function receipt(slot, { sha, deploymentId, previousDeploymentId, origin = "https://fowned.live", get }) {
+export async function receipt(slot, { sha, deploymentId, previousDeploymentId, origin = "https://fowned.live", get, protectedExpected = {} }) {
   const checks = [];
   for (const { path, marker } of slot.checks || []) {
+    if (!marker) { checks.push({ url: origin + path, status: null, ok: null, error: "NO_MARKER: a 200 alone proves nothing shipped" }); continue; }
     try {
       const res = await get(origin + path);
       const body = res.status === 200 ? await res.text() : "";
-      checks.push({ url: origin + path, status: res.status, ok: res.status === 200 && (!marker || body.includes(marker)) });
+      checks.push({ url: origin + path, status: res.status, ok: res.status === 200 && body.includes(marker) });
     } catch (err) {
       checks.push({ url: origin + path, status: null, ok: null, error: String(err).slice(0, 120) });
+    }
+  }
+  /* The protected pages must serve the exact bytes the build said they would. */
+  for (const p of PROTECTED) {
+    const want = protectedExpected[p.path];
+    if (!want) { checks.push({ url: origin + p.path, status: null, ok: null, error: "NO_EXPECTED_HASH" }); continue; }
+    try {
+      const res = await get(origin + p.path);
+      const body = res.status === 200 ? await res.text() : "";
+      const got = createHash("sha256").update(body).digest("hex");
+      checks.push({ url: origin + p.path, status: res.status, ok: res.status === 200 && got === want, protected: true });
+    } catch (err) {
+      checks.push({ url: origin + p.path, status: null, ok: null, error: String(err).slice(0, 120) });
     }
   }
   const verdict = !checks.length || checks.some((c) => c.ok === null)
     ? "unverified"
     : checks.every((c) => c.ok) ? "pass" : "broken";
   return {
-    v: 1, kind: "fowned-release", slot: slot.id, page: slot.page, week: isoWeek(slot.date),
+    v: 1, kind: "fowned-release", slot: slot.id, page: slot.page, pages: [slot.page, ...(slot.alsoChanges || [])],
+    week: isoWeek(new Date().toISOString().slice(0, 10)),
     sha, deployment_id: deploymentId, verdict, checks,
     rollback: verdict === "pass" ? null : rollbackPlan(previousDeploymentId),
     at: new Date().toISOString(),
@@ -178,7 +219,11 @@ export function main(argv = process.argv.slice(2)) {
     return 2;
   }
   const slots = JSON.parse(readFileSync(file, "utf8")).filter((r) => r.site === "fowned.live" && r.gate === "release-gate/v1");
-  const c = arg("--context") ? JSON.parse(readFileSync(arg("--context"), "utf8")) : {};
+  if (!arg("--context")) {
+    console.error("REFUSED: --context <ctx.json> is required (served diff, protected hashes, CTA read); without it nothing is measured");
+    return 2;
+  }
+  const c = JSON.parse(readFileSync(arg("--context"), "utf8"));
   const registry = JSON.parse(readFileSync("seo/query-registry.json", "utf8"));
   const ctx = {
     sha,
@@ -186,18 +231,19 @@ export function main(argv = process.argv.slice(2)) {
     registryOwners: new Set(registry.entries.map((e) => e.owner).filter((o) => o.startsWith("/"))),
     released: new Set(c.released || []),
     published: c.published || [],
-    served: c.served || { changed: [], protectedHashes: {} },
-    ctas: c.ctas || {},
+    served: c.served,
+    ctas: c.ctas,
   };
   console.log(`DRY RUN release gate  sha=${sha}  now=${ctx.now}  slots=${slots.length}`);
-  for (const s of slots) {
-    const v = admit(s, ctx);
+  const verdicts = admitAll(slots, ctx);
+  for (const v of verdicts) {
+    const s = slots.find((x) => x.id === v.slot);
     console.log(`${v.eligible ? "ELIGIBLE" : "NOT ELIGIBLE"}  ${s.date}  ${s.page}`);
     for (const r of v.reasons) console.log(`    - ${r}`);
     if (v.eligible) for (const l of deploySequence(sha, c.previousDeploymentId)) console.log("    " + l);
   }
   console.log("Nothing was deployed, merged, pushed or written.");
-  return 0;
+  return verdicts.some((v) => v.eligible) ? 0 : 3; // 3: nothing eligible, like chudi-blog's empty queue
 }
 
 if (isEntry(import.meta.url)) process.exitCode = main();

@@ -7,7 +7,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { admit, receipt, rollbackPlan, publishedFrom, PROTECTED } from "../tools/release-gate.mjs";
+import { admit, admitAll, receipt, rollbackPlan, publishedFrom, PROTECTED } from "../tools/release-gate.mjs";
+import { createHash } from "node:crypto";
 import { bookingUrl } from "../src/layout.mjs";
 
 const registry = JSON.parse(readFileSync("seo/query-registry.json", "utf8"));
@@ -34,7 +35,7 @@ const ctx = (over = {}) => ({
   released: new Set(),
   published: [],
   served: { changed: ["/services/", "/audit/", "/", "/sitemap.xml"], protectedHashes: { [P27]: ["a", "a"] } },
-  ctas: { "/services/": ["/audit/", bookingUrl("/services/")] },
+  ctas: { "/services/": ["/audit/", bookingUrl("/services/")], "/audit/": ["/audit/", bookingUrl("/audit/")], "/": ["/audit/", bookingUrl("/")] },
   ...over,
 });
 
@@ -104,6 +105,8 @@ test("one publication a week, and the same slot twice is a duplicate", () => {
   assert.match(admit(good(), dup).reasons.join(), /DUPLICATE/);
 });
 
+const P27_BODY = "<html>page 27 exactly</html>";
+const P27_SHA = createHash("sha256").update(P27_BODY).digest("hex");
 const fakeGet = (map) => async (url) => {
   if (!(url in map)) throw new Error("ECONNRESET");
   const [status, body] = map[url];
@@ -113,7 +116,8 @@ const fakeGet = (map) => async (url) => {
 test("receipt: pass only when every URL answers 200 with its marker", async () => {
   const r = await receipt(good(), {
     sha: SHA, deploymentId: "new1", previousDeploymentId: "defa2324",
-    get: fakeGet({ "https://fowned.live/services/": [200, "<h2>Why a competitor gets named and your phone stays quiet.</h2>"] }),
+    protectedExpected: { [P27]: P27_SHA },
+    get: fakeGet({ "https://fowned.live/services/": [200, "<h2>Why a competitor gets named and your phone stays quiet.</h2>"], ["https://fowned.live" + P27]: [200, P27_BODY] }),
   });
   assert.equal(r.verdict, "pass");
   assert.equal(r.rollback, null);
@@ -122,7 +126,8 @@ test("receipt: pass only when every URL answers 200 with its marker", async () =
 test("rollback: a broken or unverified receipt names the deployment to return to", async () => {
   const broken = await receipt(good(), {
     sha: SHA, deploymentId: "new1", previousDeploymentId: "defa2324",
-    get: fakeGet({ "https://fowned.live/services/": [200, "old page without the section"] }),
+    protectedExpected: { [P27]: P27_SHA },
+    get: fakeGet({ "https://fowned.live/services/": [200, "old page without the section"], ["https://fowned.live" + P27]: [200, P27_BODY] }),
   });
   assert.equal(broken.verdict, "broken");
   assert.equal(broken.rollback.to, "defa2324");
@@ -139,4 +144,51 @@ test("rollback: a rolled-back release frees its week for the repaired one", () =
   const receipts = [{ verdict: "pass", week: "2026-12-21", page: "/services/", rolled_back: true }];
   assert.equal(admit(good(), ctx({ published: publishedFrom(receipts) })).eligible, true);
   assert.equal(admit(good(), ctx({ published: publishedFrom([{ ...receipts[0], rolled_back: false }]) })).eligible, false);
+});
+
+test("missing evidence fails closed: no served diff, no CTA read, or a protected hash for another page only", () => {
+  assert.match(admit(good(), ctx({ served: undefined })).reasons.join(), /UNMEASURED: no served diff/);
+  assert.match(admit(good(), ctx({ ctas: undefined })).reasons.join(), /UNMEASURED: no CTA read/);
+  assert.match(admit(good(), ctx({ ctas: { "/services/": ["/audit/"] } })).reasons.join(), /UNMEASURED: no CTA read for changed page \/audit\//);
+  const other = ctx({ served: { changed: ["/services/"], protectedHashes: { "/geo/": ["a", "a"] } } });
+  assert.match(admit(good(), other).reasons.join(), /UNMEASURED: no before\/after served hash for protected/);
+});
+
+test("scheduler hold: a protected or held page listed as an extra change is refused", () => {
+  assert.match(admit({ ...good(), alsoChanges: ["/audit/", P27] }, ctx()).reasons.join(), /PROTECTED/);
+  assert.match(admit({ ...good(), alsoChanges: ["/guides/do-reviews-affect-chatgpt-recommendations/"] }, ctx()).reasons.join(), /HELD: #35/);
+});
+
+test("one publication a week counts the real publish week: a late slot cannot share a week with the next", () => {
+  const late = ctx({ now: "2026-12-30T17:00:00Z", published: [{ week: "2026-12-28", page: "/services/" }] });
+  const next = { ...good(), id: "next", page: "/geo/", alsoChanges: [], date: "2026-12-29" };
+  const v = admit(next, { ...late, served: { changed: ["/geo/"], protectedHashes: { [P27]: ["a", "a"] } }, ctas: { "/geo/": ["/audit/"] } });
+  assert.match(v.reasons.join(), /WEEK_FULL: week 2026-12-28/);
+});
+
+test("one publication a week across one run: the second eligible slot in the same week is WEEK_FULL", () => {
+  const a = good();
+  const b = { ...good(), id: "b", date: "2026-12-22" };
+  const [va, vb] = admitAll([a, b], ctx());
+  assert.equal(va.eligible, true);
+  assert.match(vb.reasons.join(), /WEEK_FULL|DUPLICATE/);
+});
+
+test("a slot with no date names the reason instead of crashing", () => {
+  const v = admit({ ...good(), date: undefined }, ctx());
+  assert.match(v.reasons.join(), /NO_DATE/);
+});
+
+test("receipt: an empty marker or a changed page 27 never reads as pass", async () => {
+  const noMarker = await receipt({ ...good(), checks: [{ path: "/services/", marker: "" }] }, {
+    sha: SHA, deploymentId: "n", previousDeploymentId: "defa2324", protectedExpected: { [P27]: P27_SHA },
+    get: fakeGet({ "https://fowned.live/services/": [200, "anything"], ["https://fowned.live" + P27]: [200, P27_BODY] }),
+  });
+  assert.equal(noMarker.verdict, "unverified");
+  const p27changed = await receipt(good(), {
+    sha: SHA, deploymentId: "n", previousDeploymentId: "defa2324", protectedExpected: { [P27]: P27_SHA },
+    get: fakeGet({ "https://fowned.live/services/": [200, "Why a competitor gets named"], ["https://fowned.live" + P27]: [200, P27_BODY + " "] }),
+  });
+  assert.equal(p27changed.verdict, "broken");
+  assert.equal(p27changed.rollback.to, "defa2324");
 });
