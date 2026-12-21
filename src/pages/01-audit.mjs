@@ -1,4 +1,5 @@
-import { head, answer, cta, auditForm } from "../ui.mjs";
+import { head, answer, auditForm } from "../ui.mjs";
+import { bookBtn } from "../layout.mjs";
 
 export default {
   path: "/audit/",
@@ -44,10 +45,16 @@ ${answer(
     </div>
   </section>
 
-${cta({
-  h: "Want it walked through instead?",
-  p: "If you would rather talk it through with someone first, the number below reaches us directly.",
-  primary: { href: "/contact/", text: "Request a consultation", ev: "audit_consult" },
-  secondary: { href: "/how-it-works/", text: "How it works", ev: "audit_how" },
-})}`,
+  <section class="band">
+    <div class="container">
+      <div class="final-cta">
+        <h2>Want it walked through instead?</h2>
+        <p>If you want to talk it through before you request the audit, you can pick a 30-minute call with Clyde, or call the number below.</p>
+        <div class="hero-ctas">
+          ${bookBtn("Book a 30-minute call", "audit_consult_book", "btn btn-secondary")}
+          <a href="/how-it-works/" class="btn btn-secondary" data-ev="cta_click" data-ev-label="audit_how">How it works</a>
+        </div>
+      </div>
+    </div>
+  </section>`,
 };
