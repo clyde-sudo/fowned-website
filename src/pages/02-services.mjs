@@ -25,7 +25,28 @@ export default {
     <div class="container narrow">
       <span class="label">Services</span>
       <h1>An AI SEO and GEO agency for local businesses.</h1>
-      <p class="hero-sub">Audit. Fix. Track. In that order. Each level builds on the one before it. We do not sell a fix before an audit says what is broken, because a recommendation without a diagnosis is a guess with an invoice attached.</p>
+      <p class="hero-sub">You asked ChatGPT for your own service, in your own town, and it named a competitor. The enquiries you expected never arrived, and nobody can tell you why. You start with a free audit that names the reason. Then you choose what to fix, and every enquiry after that carries where it came from.</p>
+      <div class="hero-ctas">
+        <a href="/audit/" class="btn btn-primary" data-ev="cta_click" data-ev-label="services_hero_audit">Request my free audit &rarr;</a>
+      </div>
+    </div>
+  </section>
+
+  <section class="band">
+    <div class="container narrow">
+${head({ label: "The problem", h: "Why a competitor gets named and your phone stays quiet." })}
+${answer(
+  "Why does ChatGPT name my competitor and not me?",
+  "Three causes are common, and the free audit checks each one. Your business record can disagree with itself across listings, so an assistant cannot be sure what you do or where you do it. Your pages can describe the service in a form an assistant cannot quote as a complete answer. Or the assistant may not be allowed to fetch your pages at all, often because of a firewall rule nobody on your team chose. Your audit says which of the three applies to you, and marks any check it could not complete as unmeasured."
+)}
+${answer(
+  "Why do enquiries from AI answers never seem to arrive?",
+  "Some may already be arriving without a label. Most contact forms record no source, so a visitor who found you through ChatGPT looks the same as one who typed your address. Your team sees an enquiry and never learns which answer sent it. The Get leads level labels each enquiry with where it came from, and an unknown source stays labelled unknown. The guide on <a href=\"/guides/how-to-track-leads-from-chatgpt/\">how to track leads from ChatGPT</a> shows the method."
+)}
+${answer(
+  "Which level fits my problem?",
+  "If assistants describe your business wrongly or not at all, Get found is the level. If they find you and still quote someone else, Get cited is the level. If they may be sending people and you cannot see it, Get leads is the level. If you are not sure, the free audit answers it for you, and nothing is sold before it does."
+)}
     </div>
   </section>
 
