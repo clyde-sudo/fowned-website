@@ -91,9 +91,9 @@ ${head({ label: "Source classes", h: "Where the citations tend to point." })}
 ${table(
   ["Source class", "What you control", "What to do"],
   [
-    ["Your own website", "Everything", "Serve the facts as text; keep name, address, phone, hours and service area on a page a crawler can fetch"],
-    ["Google Business Profile", "Most of it", "Complete every field; keep categories and hours current; it is often the first corroborating source"],
-    ["Review platforms", "Responses, not reviews", "Claim the listing; make the name and address match your site exactly"],
+    ["Your own website", "Everything", "Serve the facts as text; keep your name, phone, hours and location on a page a crawler can fetch. Location means the public address customers visit, or the area you serve"],
+    ["Google Business Profile", "Most of it", "Complete every field that applies to you; keep categories and hours current; it is often the first corroborating source"],
+    ["Review platforms", "Responses, not reviews", "Claim the listing; make the name, phone and location match your site exactly"],
     ["Directories and aggregators", "Your listing", "Fix contradictions before adding new listings; one wrong phone number outweighs ten new directories"],
     ["Local press and community sites", "Little", "Earn a mention by being mentionable; do not buy one"],
     ["Wikipedia and knowledge bases", "Almost none", "Ignore unless you are genuinely notable; a deleted entry is worse than none"],

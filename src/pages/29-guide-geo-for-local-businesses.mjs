@@ -38,7 +38,7 @@ export default {
           name: "What is GEO for a local business, in practice?",
           acceptedAnswer: {
             "@type": "Answer",
-            text: "Making the business fetchable and legible to the retrieval systems behind AI assistants, keeping name, address, phone and services consistent across the sources those assistants read, and measuring answer presence on a schedule against a stated denominator. It is foundation work plus measurement, not a separate content campaign.",
+            text: "Making the business fetchable and legible to the retrieval systems behind AI assistants, keeping the business name, phone, services and location consistent across the sources those assistants read, where location means the public address customers visit or the area the business travels to, and measuring answer presence on a schedule against a stated denominator. It is foundation work plus measurement, not a separate content campaign.",
           },
         },
         {
@@ -84,7 +84,7 @@ ${answer(
 )}
 ${answer(
   "3. Do outside sources agree about who you are?",
-  "Assistants lean on sources they already trust: directories, review platforms, the map listing, and local press. If your name, address, phone number, hours or category differ across them, the assistant either picks one version or leaves you out. Consistency across those sources is work you can do yourself in an afternoon, and it is the part of GEO that most resembles what local SEO has always required."
+  "Assistants lean on sources they already trust: directories, review platforms, the map listing, and local press. If your name, phone number, hours, category or location differ across them, the assistant either picks one version or leaves you out. Location means the public address customers visit, or the area you travel to. If you work from home and travel to every job, your home address can stay private. You can leave it off your website, and Google asks you to hide it on your profile. Consistency across those sources is work you can do yourself in an afternoon, and it is the part of GEO that most resembles what local SEO has always required."
 )}
     </div>
   </section>
@@ -109,7 +109,7 @@ ${table(
 ${head({ label: "The work", h: "What GEO for a local business actually consists of." })}
 ${answer(
   "What is GEO for a local business, in practice?",
-  "Three layers, in this order. Retrieval: robots.txt permits AI crawlers, the page is readable without JavaScript, the sitemap is current, and the canonical URL is declared. Legibility: the page states who you are and what you sell in plain text, business name, address and phone are machine-readable, and Organization and Service schema describe the entity. Corroboration: the sources outside your site say the same thing your site says. Everything above that layer, such as new content shaped for answer engines, is optional until those three are sound."
+  "Three layers, in this order. Retrieval: robots.txt permits AI crawlers, the page is readable without JavaScript, the sitemap is current, and the canonical URL is declared. Legibility: the page states who you are and what you sell in plain text, your business name, contact details and the right location (a public address customers visit, or the area you serve) are machine-readable, and Organization and Service schema describe the entity. Corroboration: the sources outside your site say the same thing your site says. Everything above that layer, such as new content shaped for answer engines, is optional until those three are sound."
 )}
       <p>Notice what is not on the list. There is no separate GEO content campaign, no AI-specific page type, and no tool that submits you to ChatGPT. Local businesses are sold all three. The <a class="inline-link" href="/guides/what-sources-chatgpt-uses-to-recommend-local-businesses/">guide to what sources ChatGPT uses</a> separates what is observable about assistant retrieval from what is only claimed, and the <a class="inline-link" href="/guides/how-to-choose-an-ai-seo-agency-for-a-local-business/">agency guide</a> lists the questions that end a sales call early.</p>
     </div>
