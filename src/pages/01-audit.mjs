@@ -49,7 +49,7 @@ ${answer(
     <div class="container">
       <div class="final-cta">
         <h2>Want it walked through instead?</h2>
-        <p>If you want to talk it through before you request the audit, you can pick a 30-minute call with Clyde, or call the number below.</p>
+        <p>If you want to talk it through with a person, you can pick a 30-minute call with Clyde Sada, or call the number below. Booking a call is optional and separate from the audit.</p>
         <div class="hero-ctas">
           ${bookBtn("Book a 30-minute call", "audit_consult_book", "btn btn-secondary")}
           <a href="/how-it-works/" class="btn btn-secondary" data-ev="cta_click" data-ev-label="audit_how">How it works</a>
