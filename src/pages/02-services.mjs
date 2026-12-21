@@ -158,6 +158,6 @@ ${cta({
   h: "Start with the audit.",
   p: "A person checks your site and emails the audit within 2 business days. It tells us both what we are actually dealing with.",
   primary: { href: "/audit/", text: "Request my free audit →", ev: "services_audit" },
-  secondary: { href: BOOK_HREF, text: "Book a call after the audit", ev: "services_book_footer", booking: true },
+  secondary: { href: BOOK_HREF, text: "Book a 30-minute call", ev: "services_book_footer", booking: true },
 })}`,
 };

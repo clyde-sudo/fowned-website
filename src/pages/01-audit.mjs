@@ -25,7 +25,7 @@ ${auditForm()}
 
   <section class="band">
     <div class="container narrow">
-${head({ label: "Before you request it", h: "What the audit does and does not do." })}
+${head({ label: "About the audit", h: "What the audit does and does not do." })}
 ${answer(
   "What does the audit check?",
   "Whether your business name, service area, hours, contact details and service descriptions exist in the served HTML; whether structured data identifies the business; whether reviews and location are machine-readable; and whether search agents are allowed to retrieve the page at all."

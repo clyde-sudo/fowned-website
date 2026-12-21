@@ -100,6 +100,34 @@ test("duplicate: a contact message is not swallowed by an audit request from the
   assert.equal(rows(db).length, 2);
 });
 
+test("duplicate: two contact messages from the same address and site are two leads, both heard", async () => {
+  const db = fakeD1();
+  outbound = []; outboundStatus = 200;
+  const base = { contact: "owner@example.com", domain: "example.com" };
+  await post(ENV(db), { ...base, message: "Please call me back at 555-0100 about pricing" });
+  const second = await post(ENV(db), { ...base, message: "Please call me back on Monday instead, my number changed" });
+  assert.deepEqual(await second.json(), { ok: true, owner: "UNASSIGNED" });
+  await post(ENV(db), { ...base });
+  assert.equal(rows(db).length, 3, "a contact message was swallowed as a duplicate");
+  assert.equal(outbound.length, 6, "every contact message notifies");
+});
+
+test("transport failure then retry: a stored but unheard audit request is notified on the retry, not stored twice", async () => {
+  const db = fakeD1();
+  outbound = []; outboundStatus = 503;
+  await post(ENV(db), AUDIT);
+  assert.equal(rows(db)[0].notified, 0);
+  outboundStatus = 200; outbound = [];
+  const retry = await post(ENV(db), AUDIT);
+  assert.deepEqual(await retry.json(), { ok: true, owner: "CHUDI", duplicate: true });
+  assert.equal(rows(db).length, 1);
+  assert.equal(rows(db)[0].notified, 1, "the retry left the lead unheard");
+  assert.equal(outbound.length, 2);
+  outbound = [];
+  await post(ENV(db), AUDIT);
+  assert.equal(outbound.length, 0, "a heard lead was notified again");
+});
+
 test("transport failure: a notification outage still stores the lead, answers success and records who was not told", async () => {
   const db = fakeD1();
   outbound = []; outboundStatus = 503;
@@ -264,6 +292,27 @@ test("tracking attribution: events carry no email, domain or other personal deta
   assert.doesNotMatch(flat, /owner@example\.com|example\.com|@/);
 });
 
+test("a 200 that is not the lead function's JSON is a failure, not a success", async () => {
+  const fetchImpl = () => Promise.resolve({ ok: true, status: 200, json: async () => { throw new SyntaxError("not json"); } });
+  const { page, elements } = auditPage({ fetchImpl });
+  elements.auditForm.fire("submit");
+  await page.flush(); await page.flush();
+  assert.match(elements.auditMsg.innerHTML, /did not go through/);
+  assert.equal(elements.auditNext.hidden, true);
+});
+
+test("no dead end: after success, filled audit buttons below the form go, the header link stays", async () => {
+  const { page, elements } = auditPage({ fetchImpl: () => answer(200, { ok: true, owner: "CHUDI" }) });
+  const footer = fakeElement({ className: "btn btn-primary" });
+  const header = fakeElement({ className: "btn btn-primary nav-cta" });
+  page.document.querySelectorAll = (sel) => (sel === 'a.btn-primary[href="/audit/"]' ? [footer, header] : []);
+  elements.auditForm.fire("submit");
+  await page.flush(); await page.flush();
+  assert.equal(footer.hidden, true, "a second-request button stayed after success");
+  assert.equal(header.hidden, false);
+  assert.equal(elements.auditNext.hidden, false);
+});
+
 test("a rate limit or server error is reported as a failure, not a success", async () => {
   for (const status of [429, 500, 503]) {
     const { page, elements } = auditPage({ fetchImpl: () => answer(status, { ok: false }) });
@@ -288,7 +337,7 @@ before(() => {
 
 test("wrong target: the post-request call offer on /audit/ is the verified Clyde Calendly link for that page, with no personal detail", () => {
   const html = built["/audit/"];
-  const m = html.match(/<p class="audit-next" id="auditNext"[^>]*hidden>[\s\S]*?<\/p>/);
+  const m = html.match(/<div class="audit-next" id="auditNext"[^>]*hidden>[\s\S]*?<\/div>/);
   assert.ok(m, "no hidden call offer on /audit/");
   const href = m[0].match(/href="([^"]+)"/)[1].replace(/&amp;/g, "&");
   assert.equal(href, bookingUrl("/audit/"));

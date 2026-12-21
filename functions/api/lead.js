@@ -434,31 +434,39 @@ export async function onRequestPost(context) {
   if (booking) {
     const dupe = await db.prepare("SELECT id FROM leads WHERE event_uri = ?").bind(eventUri).first().catch(() => null);
     if (dupe) return json({ ok: false, error: "DUPLICATE_BOOKING" }, 409);
-  } else {
-    /* A retry is not a second lead. The visitor's first POST can land in D1 and
-     * still look failed to them (the response was lost, or their phone timed
-     * out), and the form then invites them to try again. Same address, same
-     * site, same kind of request inside the window answers as the stored row
-     * did, with nothing written and nobody notified twice. A different site or
-     * a contact message is a new lead. */
+  }
+
+  /* A retried AUDIT REQUEST is not a second lead. The visitor's first POST can
+   * land in D1 and still look failed to them (the response was lost, or their
+   * phone timed out), and the form then invites them to try again. The same
+   * address asking to audit the same site inside the window answers as the
+   * stored row did, with nothing written. Only audit requests are matched: the
+   * audit form always sends the same fixed sentence, while a contact message is
+   * the visitor's own words, and a second note from the same person is new
+   * information that must be stored and heard. If the first attempt stored the
+   * row but died before anyone was told (notified = 0), the retry notifies now
+   * rather than leaving that lead silent. */
+  let id;
+  let retryOf = null;
+  if (!booking && auditRequest) {
     const since = new Date(Date.now() - RETRY_WINDOW_MS).toISOString();
-    const prior = await db
+    retryOf = await db
       .prepare(
-        `SELECT id, owner FROM leads
+        `SELECT id, owner, notified FROM leads
           WHERE kind = 'FOWNED_LEAD' AND lower(contact) = lower(?)
             AND coalesce(domain, '') = coalesce(?, '')
-            AND coalesce(substr(message, 1, 19), '') = coalesce(substr(?, 1, 19), '')
+            AND substr(message, 1, ?) = ?
             AND timestamp >= ?
           ORDER BY id DESC LIMIT 1`
       )
-      .bind(record.CONTACT, record.DOMAIN, record.MESSAGE, since)
+      .bind(record.CONTACT, record.DOMAIN, AUDIT_REQUEST_MARKER.length, AUDIT_REQUEST_MARKER, since)
       .first()
       .catch(() => null);
-    if (prior) return json({ ok: true, owner: prior.owner, duplicate: true }, 200);
+    if (retryOf && retryOf.notified) return json({ ok: true, owner: retryOf.owner, duplicate: true }, 200);
+    if (retryOf) id = retryOf.id;
   }
 
-  let id;
-  try {
+  if (!retryOf) try {
     const stored = await db
       .prepare(
         `INSERT INTO leads
@@ -537,7 +545,9 @@ export async function onRequestPost(context) {
 
   console.log("FOWNED_LEAD " + JSON.stringify({ ...record, ID: id, NOTIFY_ERROR: notifyError }));
 
-  return json({ ok: true, owner: record.OWNER }, 200);
+  return retryOf
+    ? json({ ok: true, owner: retryOf.owner, duplicate: true }, 200)
+    : json({ ok: true, owner: record.OWNER }, 200);
 }
 
 export const onRequestGet = () =>

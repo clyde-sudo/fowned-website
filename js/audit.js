@@ -88,7 +88,10 @@
       .then(function (res) {
         if (!res.ok) return { ok: false };
         return res.json().then(function (b) { return { ok: !!(b && b.ok), duplicate: !!(b && b.duplicate) }; },
-          function () { return { ok: true, duplicate: false }; });
+          /* Only the lead function answers 200 here, and it always answers
+           * JSON. A 200 that is not JSON came from something else (a captive
+           * portal, a proxy page), so nothing says the request was stored. */
+          function () { return { ok: false }; });
       })
       .catch(function () { return { ok: false }; })
       .then(function (r) {
@@ -108,6 +111,15 @@
             : "<strong>Request received.</strong> A person will check " + esc(domain) +
               " and send the audit to " + esc(email) + " within 2 business days.";
           if (next) next.hidden = false;
+          /* The request is in. A filled "Request my free audit" button further
+           * down would only reload this form and invite a second request, so
+           * those go; the header keeps its link for anyone who wants another
+           * site checked. */
+          var again = document.querySelectorAll('a.btn-primary[href="/audit/"]');
+          for (var i = 0; i < again.length; i++) {
+            var c = again[i].className || "";
+            if (c.indexOf("nav-cta") < 0 && c.indexOf("menu-btn-primary") < 0) again[i].hidden = true;
+          }
         } else {
           btn.disabled = false;
           /* A Turnstile token is single-use, so a retry needs a fresh one. */

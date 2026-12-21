@@ -104,4 +104,4 @@ export const auditForm = () => `        <form class="audit-form" id="auditForm" 
 ${SITE.turnstileSiteKey ? `          <div class="cf-turnstile" data-sitekey="${SITE.turnstileSiteKey}"></div>\n` : ""}          <button type="submit" class="btn btn-primary" id="auditSubmit">Request my free audit &rarr;</button>
         </form>
         <p class="audit-lead-msg" id="auditMsg" role="status">A person checks your site and emails you the audit within 2 business days.</p>${SITE.bookingUrl ? `
-        <p class="audit-next" id="auditNext" style="margin-top:16px;font-size:15px" hidden>Your audit request stands on its own. If you would also like to talk it through, you can pick a time with Clyde Sada: ${bookBtn("Book a 30-minute call", "audit_next_book", "btn btn-secondary")}</p>` : ""}`;
+        <div class="audit-next" id="auditNext" style="margin-top:16px;font-size:15px" hidden><p>Your audit request stands on its own. If you would also like to talk it through, you can pick a time with Clyde Sada.</p><p style="margin-top:12px">${bookBtn("Book a 30-minute call", "audit_next_book", "btn btn-secondary")}</p></div>` : ""}`;
