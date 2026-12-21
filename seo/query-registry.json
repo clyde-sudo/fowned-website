@@ -1,6 +1,6 @@
 {
  "version": 1,
- "updated": "2026-12-12",
+ "updated": "2026-12-21",
  "property": "fowned.live",
  "rules": [
   "One owner per searcher job: exact and semantic duplicates (tests/query-registry.test.mjs) must share an owner unless a row carries distinct_from with a reason.",
@@ -172,7 +172,7 @@
    "cluster": "c2-local-ai-visibility",
    "source": "gsc-2026-11-13..2026-12-10",
    "status": "owned",
-   "note": "Search Console 2026-11-13..12-10: page 29 106 (50.6), /geo/ 11 (69.2)."
+   "note": "Search Console 2026-11-13..12-10: page 29 106 (50.6), /geo/ 11 (69.2). Search Console 2026-11-21..2026-12-18 (final): this query on page 29 113 impressions, 0 clicks, position 48.9; /geo/ 20 (69.8); /guides/who-should-own-geo-at-a-local-business/ 5 (79.4). Page 29 keeps the query. Several pages showing is recorded as seen, with no claim that it does harm."
   },
   {
    "q": "local aeo",
@@ -708,6 +708,61 @@
    "source": "gsc-2026-11-13..2026-12-10",
    "status": "owned",
    "note": "ThruLead LLC is Fowned's parent organization (parentOrganization in src/layout.mjs; the /about/ FAQ 'Is Fowned part of ThruLead?'). Search Console: /about/ 13 impressions, position 6.2."
+  },
+  {
+   "q": "google business profile for contractors who work at customer addresses",
+   "owner": "GAP",
+   "cluster": "c6-local-seo-bridge",
+   "source": "owner-correction-2026-12-20+openseo-2026-12-21",
+   "status": "gap",
+   "planned_owner": "/guides/google-business-profile-service-area-contractors/",
+   "evidence": "OpenSEO get_keyword_metrics 2026-12-21 (US): google business profile for contractors 480/KD12, google business profile service area business 50/KD0, google business profile without address 40/KD1, how to hide address on google business profile 10",
+   "reason": "Setup job: a contractor with no customer-facing office decides address display, sets real service areas and checks the public contact path. Distinct from 'does google business profile affect chatgpt' (GAP evidence post, #35 held), which asks about effect, not setup. Prepared on branch fowned/editorial-queue-20261221; becomes owned in the release commit. Demand exception flagged for this page only: docs/query-map.md rule 4 (a group under 20 Search Console impressions per 28 days waits) would hold it, because Search Console reported no matching query and page rows for it 2026-09-20..2026-12-18 (final data). That is not proof of no demand, because Search Console leaves out rare queries; the slot is kept as a discovery test. Operator correction 2026-12-20 22:32 PT asks for net-new pages; the exception rests on the keyword-tool row above, never on invented volume, and covers no future page.",
+   "review_by": "2026-12-29"
+  },
+  {
+   "q": "should a contractor hide their address on google business profile",
+   "owner": "GAP",
+   "cluster": "c6-local-seo-bridge",
+   "source": "owner-correction-2026-12-20+openseo-2026-12-21",
+   "status": "gap",
+   "planned_owner": "/guides/google-business-profile-service-area-contractors/",
+   "evidence": "OpenSEO get_keyword_metrics 2026-12-21 (US): google business profile for contractors 480/KD12, google business profile service area business 50/KD0, google business profile without address 40/KD1, how to hide address on google business profile 10",
+   "reason": "Setup job: a contractor with no customer-facing office decides address display, sets real service areas and checks the public contact path. Distinct from 'does google business profile affect chatgpt' (GAP evidence post, #35 held), which asks about effect, not setup. Prepared on branch fowned/editorial-queue-20261221; becomes owned in the release commit. Demand exception flagged for this page only: docs/query-map.md rule 4 (a group under 20 Search Console impressions per 28 days waits) would hold it, because Search Console reported no matching query and page rows for it 2026-09-20..2026-12-18 (final data). That is not proof of no demand, because Search Console leaves out rare queries; the slot is kept as a discovery test. Operator correction 2026-12-20 22:32 PT asks for net-new pages; the exception rests on the keyword-tool row above, never on invented volume, and covers no future page.",
+   "review_by": "2026-12-29"
+  },
+  {
+   "q": "how to set service areas on google business profile for my business",
+   "owner": "GAP",
+   "cluster": "c6-local-seo-bridge",
+   "source": "owner-correction-2026-12-20+openseo-2026-12-21",
+   "status": "gap",
+   "planned_owner": "/guides/google-business-profile-service-area-contractors/",
+   "evidence": "OpenSEO get_keyword_metrics 2026-12-21 (US): google business profile for contractors 480/KD12, google business profile service area business 50/KD0, google business profile without address 40/KD1, how to hide address on google business profile 10",
+   "reason": "Setup job: a contractor with no customer-facing office decides address display, sets real service areas and checks the public contact path. Distinct from 'does google business profile affect chatgpt' (GAP evidence post, #35 held), which asks about effect, not setup. Prepared on branch fowned/editorial-queue-20261221; becomes owned in the release commit. Demand exception flagged for this page only: docs/query-map.md rule 4 (a group under 20 Search Console impressions per 28 days waits) would hold it, because Search Console reported no matching query and page rows for it 2026-09-20..2026-12-18 (final data). That is not proof of no demand, because Search Console leaves out rare queries; the slot is kept as a discovery test. Operator correction 2026-12-20 22:32 PT asks for net-new pages; the exception rests on the keyword-tool row above, never on invented volume, and covers no future page.",
+   "review_by": "2026-12-29"
+  },
+  {
+   "q": "how to fix wrong phone number or hours on my business listing",
+   "owner": "GAP",
+   "cluster": "c6-local-seo-bridge",
+   "source": "owner-correction-2026-12-20+openseo-2026-12-21",
+   "status": "gap",
+   "planned_owner": "/guides/fix-contractor-business-listings/",
+   "evidence": "OpenSEO get_keyword_metrics 2026-12-21 (US): update business listing 20/KD31, update business hours google 10/KD0; fix business listing, wrong business hours on google, fix google maps listing: no volume returned (not zero)",
+   "reason": "Repair job: wrong public phone, hours or website across Google, Bing and Apple, corrected and confirmed in public. Distinct from 'do local citations affect ai search' (GAP evidence study), which asks about effect, not repair. Prepared on branch fowned/editorial-queue-20261221; becomes owned in the release commit. Demand exception flagged for this page only: docs/query-map.md rule 4 (a group under 20 Search Console impressions per 28 days waits) would hold it, because Search Console reported no matching query and page rows for it 2026-09-20..2026-12-18 (final data). That is not proof of no demand, because Search Console leaves out rare queries; the slot is kept as a discovery test. Operator correction 2026-12-20 22:32 PT asks for net-new pages; the exception rests on the keyword-tool row above, never on invented volume, and covers no future page.",
+   "review_by": "2027-01-12"
+  },
+  {
+   "q": "fix contractor business listings on google bing and apple maps",
+   "owner": "GAP",
+   "cluster": "c6-local-seo-bridge",
+   "source": "owner-correction-2026-12-20+openseo-2026-12-21",
+   "status": "gap",
+   "planned_owner": "/guides/fix-contractor-business-listings/",
+   "evidence": "OpenSEO get_keyword_metrics 2026-12-21 (US): update business listing 20/KD31, update business hours google 10/KD0; fix business listing, wrong business hours on google, fix google maps listing: no volume returned (not zero)",
+   "reason": "Repair job: wrong public phone, hours or website across Google, Bing and Apple, corrected and confirmed in public. Distinct from 'do local citations affect ai search' (GAP evidence study), which asks about effect, not repair. Prepared on branch fowned/editorial-queue-20261221; becomes owned in the release commit. Demand exception flagged for this page only: docs/query-map.md rule 4 (a group under 20 Search Console impressions per 28 days waits) would hold it, because Search Console reported no matching query and page rows for it 2026-09-20..2026-12-18 (final data). That is not proof of no demand, because Search Console leaves out rare queries; the slot is kept as a discovery test. Operator correction 2026-12-20 22:32 PT asks for net-new pages; the exception rests on the keyword-tool row above, never on invented volume, and covers no future page.",
+   "review_by": "2027-01-12"
   }
  ],
  "dates": "Dates in this file are Pacific time (Search Console's zone).",
