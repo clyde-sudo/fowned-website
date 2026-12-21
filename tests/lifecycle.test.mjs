@@ -297,7 +297,7 @@ test("report keeps stages apart, counts unknown attribution, drops test rows and
   assert.equal(r.events.contact_submit, 0);
   /* Never sent is not zero. */
   assert.deepEqual(r.events_never_sent, { audit_start: "UNMEASURED", audit_complete: "UNMEASURED", lead_success: "UNMEASURED" });
-  assert.deepEqual(r.leads, { stored: 6, test_rows_excluded: 2, unknown_source: 1, bookings: 1, audit_requests: 5, audit_delivered: 2, qualified: 1, disqualified: 0, unnotified: 1 });
+  assert.deepEqual(r.leads, { stored: 6, test_rows_excluded: 2, unknown_source: 1, bookings: 1, audit_requests: 5, audit_delivered: 2, qualified: 1, disqualified: 0, unnotified: 1, heard_with_channel_failure: 0 });
   assert.deepEqual(r.sla_2_business_days, { met: 1, late: 1, overdue_open: 1, open_not_due: 1, unrecorded: 1 });
   /* No lifecycle start: nothing undelivered is called overdue. */
   const r2 = funnelReport({ eventCounts, leads, since, until, now: NOW, lifecycleSince: null });
@@ -369,4 +369,53 @@ test("before 0004 the report says UNMEASURED, using the error shape wrangler rea
   /* Any other failure is not swallowed. */
   const broken = { async query() { const e = new Error("network down"); e.stdout = ""; throw e; } };
   await assert.rejects(funnel(["--since", "2026-12-07", "--until", "2026-12-21"], broken, () => {}, NOW), /network down/);
+});
+
+/* ---- holiday coverage (one calendar for the alert and the report) ------ */
+import { auditDueDate, AUDIT_HOLIDAYS, AUDIT_COVERAGE } from "../functions/api/lead.js";
+import { redactNotifyError, notifyExceptions } from "../src/lifecycle.mjs";
+
+test("holidays: a Dec 23 request is due Dec 28 and a Dec 30 request Jan 4, in the alert and in the report", () => {
+  assert.ok(AUDIT_HOLIDAYS.has("2026-12-25") && AUDIT_HOLIDAYS.has("2027-01-01"));
+  /* Wed Dec 23 noon Pacific: Thu Dec 24 is day 1, Fri Dec 25 is a holiday, Mon Dec 28 is day 2. */
+  assert.equal(auditDueDate(new Date("2026-12-23T20:00:00Z")), "12/28/2026");
+  assert.equal(dueDay("2026-12-23T20:00:00Z"), "2026-12-28");
+  /* Wed Dec 30: Thu Dec 31 is day 1, Fri Jan 1 is a holiday, Mon Jan 4 is day 2. */
+  assert.equal(auditDueDate(new Date("2026-12-30T20:00:00Z")), "01/04/2027");
+  assert.equal(dueDay("2026-12-30T20:00:00Z"), "2027-01-04");
+  /* 23:30 Pacific on Dec 23 is still Dec 23 (UTC already says Dec 24). */
+  assert.equal(dueDay("2026-12-24T07:30:00Z"), "2026-12-28");
+  /* A day the list does not name is left alone. */
+  assert.equal(dueDay("2026-12-22T20:00:00Z"), "2026-12-24");
+  assert.equal(dueDay("2026-12-14T17:00:00.000Z"), "2026-12-16");
+});
+
+test("holidays: a Dec 23 request still open on Dec 26 is not yet overdue, and is overdue on Dec 29", () => {
+  const lead = { message: audit, status: "NEW", timestamp: "2026-12-23T20:00:00.000Z", source: "GOOGLE_ORGANIC", notified: 1 };
+  const at = (now) => funnelReport({ eventCounts: [], leads: [lead], since: "2026-12-20T00:00:00.000Z", until: "2027-01-10T00:00:00.000Z", now, lifecycleSince: "2026-12-10T00:00:00.000Z" }).sla_2_business_days;
+  assert.equal(at("2026-12-26T20:00:00.000Z").open_not_due, 1);
+  assert.equal(at("2026-12-28T20:00:00.000Z").open_not_due, 1);
+  assert.equal(at("2026-12-29T20:00:00.000Z").overdue_open, 1);
+});
+
+test("holidays: coverage is a HOLD with CHUDI producing and no backup; Clyde is not assumed", () => {
+  assert.equal(AUDIT_COVERAGE.owner, "CHUDI");
+  assert.equal(AUDIT_COVERAGE.backup, null);
+  assert.match(AUDIT_COVERAGE.holidays, /^HOLD/);
+});
+
+/* ---- one channel failed, the other landed ------------------------------ */
+
+test("notify exception: redaction keeps the channel and status code, drops addresses, URLs and bodies", () => {
+  assert.equal(redactNotifyError('EMAIL RESEND_422: {"message":"Invalid `to` field: owner@example.com"}'), "EMAIL RESEND_422");
+  assert.equal(redactNotifyError("EMAIL RESEND_503: down | SLACK webhook 1/1 503: no_service"), "EMAIL RESEND_503 | SLACK webhook 1/1 503");
+  assert.equal(redactNotifyError("EMAIL TypeError: fetch failed https://api.resend.com/emails"), "EMAIL TypeError");
+  assert.equal(redactNotifyError("EMAIL NOTIFY_NOT_CONFIGURED"), "EMAIL NOTIFY_NOT_CONFIGURED");
+  assert.equal(redactNotifyError(null), null);
+});
+
+test("notify exception: an unowned lead names no borrowed recovery owner", () => {
+  const [x] = notifyExceptions([{ id: 9, owner: "UNASSIGNED", notified: 1, notify_error: "EMAIL RESEND_500: x" }]);
+  assert.match(x.recovery_owner, /^NONE/);
+  assert.doesNotMatch(JSON.stringify(x), /CLYDE/);
 });

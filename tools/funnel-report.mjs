@@ -35,7 +35,7 @@ export async function main(argv, d1, out = console.log, now = new Date().toISOSt
   if (!since || !until || since >= until || !validIso(since) || !validIso(until)) { out(USAGE); return 2; }
   if (flag("lifecycle-since") !== undefined && !validIso(flag("lifecycle-since"))) { out(`--lifecycle-since must be a real ISO 8601 UTC time\n${USAGE}`); return 2; }
   const eventCounts = await d1.query(`SELECT ev, source, count(*) AS n FROM events WHERE at >= ${lit(since)} AND at < ${lit(until)} GROUP BY ev, source`);
-  const base = `id, status, timestamp, source, kind, notified, ${AUDIT_REQUEST_SQL}`;
+  const base = `id, status, timestamp, source, kind, notified, notify_error, owner, ${AUDIT_REQUEST_SQL}`;
   const where = `WHERE timestamp >= ${lit(since)} AND timestamp < ${lit(until)}`;
   let leads, lifecycleSince = flag("lifecycle-since") || null, state = "present";
   try {
@@ -60,6 +60,7 @@ export async function main(argv, d1, out = console.log, now = new Date().toISOSt
   for (const [k, v] of Object.entries(r.events)) out(`  event ${k}: ${typeof v === "object" ? JSON.stringify(v) : v}`);
   out(`  event on the server list but sent by no page: ${JSON.stringify(r.events_never_sent)}`);
   for (const [k, v] of Object.entries(r.leads)) out(`  leads ${k}: ${v}`);
+  for (const x of r.notify_exceptions) out(`  NOTIFY EXCEPTION lead ${x.id}: ${x.error}; recovery owner ${x.recovery_owner}; ${x.recover}`);
   out(`  2-business-day promise: ${JSON.stringify(r.sla_2_business_days)} (delivery recorded since ${lifecycleSince ?? "never"})`);
   out(`  lifecycle columns: ${r.lifecycle_columns}`);
   out(`  not instrumented (no offer yet): ${r.not_instrumented.join(", ")}`);

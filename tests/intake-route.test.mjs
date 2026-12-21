@@ -363,3 +363,43 @@ test("one obvious CTA: on /audit/ and /services/ every filled button leads to th
   for (const h of primaries("/")) assert.ok(h === "/audit/" || h === bookingUrl("/"), `/ has a primary CTA to ${h}`);
   assert.doesNotMatch(built["/audit/"], /href="\/contact\/" class="btn/, "/audit/ still sends a button to /contact/");
 });
+
+test("email fails, Slack lands: the request is kept, notified stays 1, and the report shows the email exception and its recovery owner", async () => {
+  const db = fakeD1();
+  const seen = [];
+  const stub = globalThis.fetch;
+  globalThis.fetch = async (url, init = {}) => {
+    seen.push(String(url));
+    return /resend/.test(String(url))
+      ? new Response('{"message":"The to address team@example.com is not verified"}', { status: 403 })
+      : new Response("ok", { status: 200 });
+  };
+  let res;
+  try { res = await post(ENV(db), AUDIT); } finally { globalThis.fetch = stub; }
+  assert.equal(res.status, 200, "an email outage cost the visitor their request");
+  assert.deepEqual(await res.json(), { ok: true, owner: "CHUDI" });
+  assert.equal(seen.length, 2, "both channels were tried");
+  const [row] = rows(db);
+  assert.equal(rows(db).length, 1, "the request was not preserved");
+  assert.equal(row.notified, 1, "Slack landed, so a human heard about it");
+  assert.match(row.notify_error, /^EMAIL RESEND_403/);
+  assert.doesNotMatch(row.notify_error, /SLACK/);
+
+  const r = funnelReport({
+    eventCounts: [], leads: rows(db).map((l) => ({ ...l, audit_request: 1 })),
+    since: "2000-01-01T00:00:00.000Z", until: "2100-01-01T00:00:00.000Z",
+    now: new Date().toISOString(), lifecycleSince: "2000-01-01T00:00:00.000Z",
+  });
+  assert.equal(r.leads.unnotified, 0, "notified semantics changed");
+  assert.equal(r.leads.heard_with_channel_failure, 1, "the email failure is invisible in the report");
+  assert.equal(r.notify_exceptions.length, 1);
+  const [x] = r.notify_exceptions;
+  assert.equal(x.id, row.id);
+  assert.deepEqual(x.failed, ["EMAIL"]);
+  assert.equal(x.error, "EMAIL RESEND_403");
+  assert.equal(x.recovery_owner, "CHUDI");
+  assert.match(x.recover, /tools\/lead-status\.mjs/);
+  const shown = JSON.stringify(r);
+  assert.doesNotMatch(shown, /example\.com/i, "a contact or recipient address leaked into the report");
+  assert.doesNotMatch(shown, /CLYDE/, "Clyde was assumed as a backup");
+});

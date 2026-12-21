@@ -153,6 +153,46 @@ export const NEVER_SENT = ["audit_start", "audit_complete", "lead_success"];
 /** Events a page sends, each counted by the report. */
 export const SENT = ["page_view", "cta_click", "outbound_click", "lead_start", "lead_submit", "audit_request", "contact_submit", "booking_click", "booking_scheduled"];
 
+/**
+ * A notify_error safe to print in a report: the channel and the provider's
+ * status code only. Resend's error body can quote a recipient address, so the
+ * text after each code is dropped, and anything shaped like an email or a URL
+ * is masked in case a code ever carries one.
+ */
+export function redactNotifyError(s) {
+  if (!s) return null;
+  return String(s).split(" | ").map((part) => {
+    const m = part.match(/^(EMAIL|SLACK)\s+(RESEND_\d{3}|webhook \d+\/\d+ (?:\d{3}|\w+)|[A-Za-z_]+)?/);
+    const kept = m ? [m[1], m[2]].filter(Boolean).join(" ") : "UNKNOWN";
+    return kept.replace(/[^\s@]+@[^\s@]+/g, "[email]").replace(/https?:\/\/\S+/g, "[url]");
+  }).join(" | ");
+}
+
+/**
+ * Leads a human heard about through one channel while the other failed.
+ * `notified` stays 1 for them (somebody was told), so the unnotified count
+ * cannot show them; this list is where they surface. The recovery owner is the
+ * lead's own owner (an audit request starts as CHUDI); an unowned lead says so
+ * instead of borrowing a name, and nobody is assumed to back anybody up.
+ */
+export function notifyExceptions(leads) {
+  return leads
+    .filter((l) => l.notified && l.notify_error)
+    .map((l) => {
+      const error = redactNotifyError(l.notify_error);
+      const owner = l.owner && l.owner !== "UNASSIGNED" ? l.owner : null;
+      return {
+        id: l.id,
+        failed: error.split(" | ").map((p) => p.split(" ")[0]),
+        error,
+        recovery_owner: owner || "NONE: unassigned, needs a named owner",
+        recover: owner
+          ? `${owner}: open lead ${l.id} in D1 (the alert email never arrived), act on it, then node tools/lead-status.mjs ${l.id} <step> --by ${owner}`
+          : `assign lead ${l.id} an owner before it can be recovered`,
+      };
+    });
+}
+
 export function funnelReport({ eventCounts, leads, since, until, now, lifecycleSince }) {
   const count = (name) => eventCounts.filter((e) => e.ev === name).reduce((s, e) => s + Number(e.n), 0);
   const pv = eventCounts.filter((e) => e.ev === "page_view");
@@ -205,7 +245,12 @@ export function funnelReport({ eventCounts, leads, since, until, now, lifecycleS
       qualified: ld.filter((l) => l.qualified_at).length,
       disqualified: ld.filter((l) => l.disqualified_at).length,
       unnotified: ld.filter((l) => !l.notified).length,
+      heard_with_channel_failure: ld.filter((l) => l.notified && l.notify_error).length,
     },
+    /* One channel failed while the other landed. Not in `unnotified`, because
+     * somebody was told; listed here so a green combined counter cannot hide
+     * a dead email channel. Redacted: channel and status code only. */
+    notify_exceptions: notifyExceptions(ld),
     sla_2_business_days: sla,
     not_instrumented: ["receipt", "affiliate", "maintenance"],
   };

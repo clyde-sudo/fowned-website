@@ -51,9 +51,23 @@ const OWNERS = new Set(["PHOENIX", "CLYDE", "CHUDI", "UNASSIGNED"]);
 export const AUDIT_REQUEST_MARKER = "Free audit request.";
 
 /**
+ * Days nobody is confirmed to produce audits, on the Pacific calendar. The ONE
+ * holiday calendar: the alert's due date (AUDIT_DUE below) and the delivery
+ * report (src/lifecycle.mjs dueDay) both count through auditDueDate, so they
+ * cannot disagree. A Dec 23 request was due Dec 25 and a Dec 30 request Jan 1
+ * before this list existed.
+ *
+ * Coverage is a HOLD, not an assumption: audits are produced by CHUDI, no
+ * backup is named, and Clyde is not assumed to cover audits. Until someone
+ * confirms staffing on a listed day, that day is not a business day. Remove a
+ * date only when a named person has said they will produce audits on it.
+ */
+export const AUDIT_HOLIDAYS = new Set(["2026-12-25", "2027-01-01"]);
+export const AUDIT_COVERAGE = Object.freeze({ owner: "CHUDI", backup: null, holidays: "HOLD: unstaffed until a named person confirms" });
+
+/**
  * MM/DD/YYYY, 2 business days after `now`, counted on the Pacific calendar.
- * ponytail: weekends are skipped, public holidays are not; add a holiday list
- * if a due date ever lands on one.
+ * Weekends and AUDIT_HOLIDAYS are skipped.
  */
 export function auditDueDate(now = new Date()) {
   const [m, d, y] = new Intl.DateTimeFormat("en-US", {
@@ -62,7 +76,7 @@ export function auditDueDate(now = new Date()) {
   const t = new Date(Date.UTC(+y, +m - 1, +d));
   for (let left = 2; left > 0; ) {
     t.setUTCDate(t.getUTCDate() + 1);
-    if (t.getUTCDay() % 6 !== 0) left--;
+    if (t.getUTCDay() % 6 !== 0 && !AUDIT_HOLIDAYS.has(t.toISOString().slice(0, 10))) left--;
   }
   const pad = (n) => String(n).padStart(2, "0");
   return `${pad(t.getUTCMonth() + 1)}/${pad(t.getUTCDate())}/${t.getUTCFullYear()}`;
