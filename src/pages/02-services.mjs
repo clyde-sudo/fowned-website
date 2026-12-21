@@ -41,7 +41,7 @@ ${answer(
 )}
 ${answer(
   "Why do enquiries from AI answers never seem to arrive?",
-  "Some may already be arriving without a label. Most contact forms record no source, so a visitor who found you through ChatGPT looks the same as one who typed your address. Your team sees an enquiry and never learns which answer sent it. The Get leads level labels each enquiry with where it came from, and an unknown source stays labelled unknown. The guide on <a href=\"/guides/how-to-track-leads-from-chatgpt/\">how to track leads from ChatGPT</a> shows the method."
+  "Some may already be arriving without a label. Most contact forms record no source, so a visitor who found you through ChatGPT looks the same as one who typed your address. Your team sees an enquiry and never learns which answer sent it. The Get leads level labels each enquiry with where it came from, and an unknown source stays labelled unknown."
 )}
 ${answer(
   "Which level fits my problem?",
