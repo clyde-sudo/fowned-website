@@ -1,6 +1,6 @@
 {
  "version": 1,
- "updated": "2026-12-21",
+ "updated": "2026-12-27",
  "property": "fowned.live",
  "rules": [
   "One owner per searcher job: exact and semantic duplicates (tests/query-registry.test.mjs) must share an owner unless a row carries distinct_from with a reason.",
@@ -144,11 +144,24 @@
   },
   {
    "q": "aeo for local businesses",
-   "owner": "/guides/geo-for-local-businesses/",
-   "cluster": "c2-local-ai-visibility",
+   "owner": "/guides/local-seo-vs-geo-vs-aeo/",
+   "cluster": "c6-local-seo-bridge",
    "source": "openseo-saved-2026-09-06",
    "status": "owned",
-   "note": "Moved 2026-12-12 from /ai-visibility/ (2026-09-06 map). Search Console 2026-11-13..12-10: shown only on the vs-guide (43 impressions, position 51)."
+   "distinct_from": "geo for local businesses",
+   "reason": "Moved 2026-12-27 to the page Search Console shows for it (26 impressions, position 30.5, 2026-11-26..12-23; refresh-first rule). The GEO family stays with the GEO hub."
+  },
+  {
+   "q": "aeo for local business",
+   "owner": "/guides/local-seo-vs-geo-vs-aeo/",
+   "cluster": "c6-local-seo-bridge",
+   "source": "page-source-comment",
+   "status": "owned",
+   "distinct_from": "geo for local businesses",
+   "reason": "Same job as 'aeo for local businesses'. The page 29 comment still claims it; fix on that page's next content edit.",
+   "stale_claims": [
+    "/guides/geo-for-local-businesses/"
+   ]
   },
   {
    "q": "generative engine optimization for local business",
